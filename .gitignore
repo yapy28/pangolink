@@ -448,6 +448,12 @@ scripts/data_sources/
 
 # Generated output files
 scripts/output/
+# Raw analysis inputs of each run: large, rebuilt by refresh_mappings.py / analyze_goals.py from the
+# versions recorded in sources.json (the dashboard and its downloads do not need them)
+data/output/*/all_synsets.csv
+data/output/*/wikidata_wordnet_links.csv
+data/output/*/goals/cili.csv
+data/output/*/goals/item_status.csv
 .venv/
 
 # Review app (toolforge/): local database and secrets
