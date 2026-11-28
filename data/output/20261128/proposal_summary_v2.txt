@@ -8,7 +8,7 @@ Run: 20261128
 P8814 (WordNet Synset ID) Violations:
   Total:           1,972
   Real Violations: 857
-  Auto-fix:        438 QuickStatements
+  Auto-fix:        446 QuickStatements
   Manual Review:   0
   Valid (No Fix):  1,115
   Unique Synsets:  415
@@ -30,7 +30,7 @@ TOTALS:
 ======================================================================
   Total Violations:     2,349
   Real Violations:     1,004
-  Auto-fixable:         509
+  Auto-fixable:         517
   Manual Review:        0
   Valid (No Fix):       1,345
 
