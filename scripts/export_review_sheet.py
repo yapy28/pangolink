@@ -11,8 +11,11 @@ Usage:
     python scripts/export_review_sheet.py [data/output/<date>]
 Requires: pip install openpyxl
 """
+import re
 import sys
+import zipfile
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -132,6 +135,19 @@ COLUMNS = [("Property", "prop", 10), ("Synset / ILI", "value", 16), ("WordNet de
 INPUT_COLS = {"Decision", "Keep QID", "Note"}
 
 
+def freeze_zip_dates(path):
+    """xlsx is a zip; rewrite it with fixed entry dates so identical data gives an identical file."""
+    with zipfile.ZipFile(path) as z:
+        entries = [(i.filename, z.read(i.filename)) for i in z.infolist()]
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in entries:
+            if name == "docProps/core.xml":  # openpyxl stamps the save time here regardless of wb.properties
+                data = re.sub(rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*", rb"\g<1>2026-01-01T00:00:00Z", data)
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, data)
+
+
 def add_note(cell, text):
     c = Comment(text, "Wordnet2Wikidata")
     c.width, c.height = 320, 140
@@ -205,7 +221,10 @@ def main(run_dir=None):
         summary.append([k, v])
 
     out = run_dir / "review_sheet.xlsx"
+    fixed = datetime(2026, 1, 1)
+    wb.properties.created = wb.properties.modified = fixed  # no clock in the file: it only changes with the data
     wb.save(out)
+    freeze_zip_dates(out)
     print(f"Saved {out}: {len(groups)} groups, {len(weak)} need review")
 
 

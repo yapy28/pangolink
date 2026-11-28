@@ -4,4 +4,5 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-RUN_DIR = ROOT / "data" / "output" / "20261101"
+# the latest run with proposals, as the pipeline and the dashboard use it
+RUN_DIR = sorted(p.parent for p in (ROOT / "data" / "output").glob("*/keep_decisions.csv"))[-1]

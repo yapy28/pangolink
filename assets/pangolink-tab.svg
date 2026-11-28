@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64" role="img" aria-label="PangoLink">
+  <title>PangoLink</title>
+  <defs>
+    <mask id="pl-scales">
+      <rect width="128" height="64" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">
+        <path d="M50 22q4.5-5 9 0M59 19q4.5-5 9 0M68 18q4.5-5 9 0M77 19q4.5-5 9 0"/>
+        <path d="M40 30q4.5-5 9 0M49 28q4.5-5 9 0M58 27q4.5-5 9 0M67 26q4.5-5 9 0M76 27q4.5-5 9 0M85 29q4.5-5 9 0"/>
+        <path d="M35 39q4.5-5 9 0M44 37q4.5-5 9 0M53 36q4.5-5 9 0M62 35q4.5-5 9 0M71 35q4.5-5 9 0M80 36q4.5-5 9 0M89 38q4.5-5 9 0M98 36q4-4.5 8 1"/>
+        <path d="M42 46q4.5-5 9 0M51 45q4.5-5 9 0M60 44q4.5-5 9 0M69 44q4.5-5 9 0M78 45q4.5-5 9 0M104 43q3.5-4 7 1.5M110 49q3-3.5 6 2"/>
+      </g>
+      <circle cx="16" cy="42" r="1.5" fill="#000"/>
+    </mask>
+  </defs>
+  <path mask="url(#pl-scales)" fill="currentColor" d="M3 47C10 44 18 38 26 36C38 14 74 8 94 20C108 28 120 40 125 54C126 58 122 60 118 58C110 54 100 50 90 51L89 56Q88 58 85 58L80 58Q78 58 78 56L78 52C66 54 54 54 44 52L43 57Q42 58 40 58L35 58Q33 58 33 56L33 50C24 49 13 49 3 47Z"/>
+</svg>

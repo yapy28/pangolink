@@ -282,8 +282,8 @@ def process_p8814_violations(source_picks, decisions, keep_log, seen_groups):
         'manual_review': len(manual_review),
         'valid': len(all_violations) - len(real_violations),
         'unique_synsets': len(synset_to_qids),
-        'quickstatements_file': str(qs_file),
-        'manual_review_file': str(mr_file),
+        'quickstatements_file': f"quickstatements/{qs_file.name}",  # relative: no machine-specific paths
+        'manual_review_file': f"manual_review/{mr_file.name}",
     }
 
 
@@ -389,8 +389,8 @@ def process_p5063_violations(source_picks, decisions, keep_log, seen_groups):
         'manual_review': len(manual_review),
         'valid': len(all_violations) - len(real_violations),
         'unique_ilis': len(ili_to_qids),
-        'quickstatements_file': str(qs_file),
-        'manual_review_file': str(mr_file),
+        'quickstatements_file': f"quickstatements/{qs_file.name}",  # relative: no machine-specific paths
+        'manual_review_file': f"manual_review/{mr_file.name}",
     }
 
 
@@ -407,7 +407,7 @@ def generate_summary(p8814_stats, p5063_stats):
 PROPOSAL GENERATION SUMMARY - v2
 {'='*70}
 
-Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+Run: {OUTPUT_DIR.name}
 
 P8814 (WordNet Synset ID) Violations:
   Total:           {p8814_stats['total']:,}

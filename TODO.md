@@ -1,10 +1,13 @@
 # TODO
 
 ## Now
-Updated 2026-11-01. Current priorities for WordNet2Wikidata constraint violation analysis and mapping management.
+Updated 2026-11-28. Current priorities for WordNet2Wikidata constraint violation analysis and mapping management.
 
 | Priority | Work | Status | Next Step |
 |---|---|---|---|
+| P1 | Prepare for OENN moving into OEWN | Waiting on english-wordnet #1403 / PR #1456 | When it merges: read OENN from OEWN's `name.*` files (POS `e`), drop the separate OENN source (now tracked at `12d0947`), check no synset is counted twice |
+| P2 | Propose new ILIs for WordNet synsets with no ILI and no WordNet 3.1 ID | 140 synsets, see "WordNet synsets not on Wikidata" | Via CILI's process (PROPOSING_ILIS.md): OEWN marks them `ili="in"`, then a PR against `ili.ttl` |
+| P3 | Research a Wikidata property for OEWN's own synset IDs | None found by search (only P8814 = WN 3.1, P5063 = ILI) | Check property proposals; if none, consider proposing one |
 | P1 | Review and apply QuickStatements fixes | Ready | Manually review proposed fixes in comprehensive dashboard, then apply via QuickStatements |
 | P1 | Verify fixes on Wikidata | Pending | After applying fixes, re-run fetch_violations.py to confirm violations resolved |
 | P2 | Set up drift detection baseline | Pending | Run full scan and save baseline state for future comparison |
