@@ -924,7 +924,7 @@ function overview(el) {
   ];
   el.innerHTML = `
   <div class="card hero">${D.icon}<div><h2>PangoLink</h2><p class="q">Every WordNet ↔ Wikidata link, checked both ways: what is missing on each side, what is duplicated, what disagrees.</p>
-    <div class="links"><a href="https://github.com/Yapy28/Wordnet2Wikidata-Mappings" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet" target="_blank" rel="noopener">WikiProject WordNet</a> · <span class="muted">Review sheet (new one coming)</span> · <span class="muted">Review app (not live yet)</span></div></div></div>
+    <div class="links"><a href="https://github.com/yapy28/pangolink" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet" target="_blank" rel="noopener">WikiProject WordNet</a> · <span class="muted">Review sheet (new one coming)</span> · <span class="muted">Review app (not live yet)</span></div></div></div>
   <div class="card"><h2>Fully agreed</h2><p class="q">WordNet links a synset to a QID, the item carries that synset ID and its ILI, and CILI confirms the pair.</p>
     <div class="bar"><div style="width:${100 * agreed / links}%;background:var(--valid)">${pct(agreed, links)}</div><div style="width:${100 - 100 * agreed / links}%;background:var(--head)"></div></div>
     <div class="scroll"><table class="plain"><tr><th></th><th>Links in WordNet</th><th>Fully agreed</th></tr>

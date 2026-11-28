@@ -11,7 +11,7 @@
   {"kind": "Wikidata", "name": "Q56317170 · Collaborative InterLingual Index", "url": "https://www.wikidata.org/wiki/Q56317170", "use": "Cited as the source of adds that come from CILI's table"},
   {"kind": "Tools", "name": "QuickStatements", "url": "https://quickstatements.toolforge.org/", "use": "Runs the prepared adds and removals on Wikidata, after review"},
   {"kind": "Tools", "name": "Toolforge", "url": "https://toolforge.org/", "use": "Wikimedia's hosting for tools; the PangoLink review app will run here (not live yet)"},
-  {"kind": "Tools", "name": "PangoLink code and data", "url": "https://github.com/Yapy28/Wordnet2Wikidata-Mappings", "use": "Everything behind this dashboard"},
+  {"kind": "Tools", "name": "PangoLink code and data", "url": "https://github.com/yapy28/pangolink", "use": "Everything behind this dashboard"},
   {"kind": "Documents", "name": "Proposing new ILIs (CILI)", "url": "https://github.com/globalwordnet/cili/blob/master/PROPOSING_ILIS.md", "use": "How WordNet synsets without an ILI get one"},
   {"kind": "Documents", "name": "Moving Open English Namenet into Open English WordNet (english-wordnet #1403)", "url": "https://github.com/globalwordnet/english-wordnet/issues/1403", "use": "Why Namenet is shown separately for now"}
 ]

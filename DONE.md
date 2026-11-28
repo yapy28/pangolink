@@ -5,22 +5,22 @@ Finished work, newest first: `- YYYY-MM-DD: what (link/commit)`.
 - 2026-11-26: Folded `docs/WORKFLOW.md` into the live docs; session notes taken out of the repo (gitignored, kept local)
   - Lineage table and the "adding new mappings" plan now live in `README.md`; open items moved to `TODO.md`
   - Round-one state, preserved here: 2,354 statements = 1,351 valid + 488 keep + 515 remove; source cross-check confirmed 192 of 416 P8814 groups, flipped 52 removal lines that contradicted the source, and flagged 44 of 72 P5063 keeps as weak (tie / no evidence); 84% of flagged statements pre-date the import, 158 involve statements our import asserted
-- 2026-11-01: Comprehensive dashboard with comparison table and hyperlinks - commit [a03fce8](https://github.com/yapy28/Wordnet2Wikidata-Mappings/commit/a03fce8)
+- 2026-11-01: Comprehensive dashboard with comparison table and hyperlinks - commit [a03fce8](https://github.com/yapy28/pangolink/commit/a03fce8)
   - Added hyperlinks to QIDs (Wikidata), ILIs, and synset IDs in comparison table
   - Fixed dashboard layout to prevent overlay issues
   - Added padding and better spacing to tab content
 
-- 2026-11-01: Natural category names - commit [a03fce8](https://github.com/yapy28/Wordnet2Wikidata-Mappings/commit/a03fce8)
+- 2026-11-01: Natural category names - commit [a03fce8](https://github.com/yapy28/pangolink/commit/a03fce8)
   - Mapped technical category names (ONE_IN_MEMBERS_DESC_MISMATCH, etc.) to human-readable labels
   - Updated comparison table with both category and category_raw columns
   - All 2,354 rows now display natural category names
 
-- 2026-11-01: README documentation update - commit [2cdd09a](https://github.com/yapy28/Wordnet2Wikidata-Mappings/commit/2cdd09a)
+- 2026-11-01: README documentation update - commit [2cdd09a](https://github.com/yapy28/pangolink/commit/2cdd09a)
   - Added new scripts to repository structure
   - Added constraint violation analysis statistics and workflow
   - Updated documentation references
 
-- 2026-11-01: Comprehensive dashboard and comparison table - commit [37084d0](https://github.com/yapy28/Wordnet2Wikidata-Mappings/commit/37084d0)
+- 2026-11-01: Comprehensive dashboard and comparison table - commit [37084d0](https://github.com/yapy28/pangolink/commit/37084d0)
   - Generated comprehensive_dashboard.html with 6 tabs (Overview, P8814, P5063, Proposals, Files, Comparison)
   - Built full_comparison_table.csv with 2,354 rows tracking all violations + proposed fixes
   - Added generate_comprehensive_dashboard.py script
@@ -28,7 +28,7 @@ Finished work, newest first: `- YYYY-MM-DD: what (link/commit)`.
   - Added generate_proposals_v2.py script (fixed QuickStatements parsing)
   - Added SYSTEM_ARCHITECTURE.md documentation
 
-- 2026-09-29: English-wordnet PR for QID updates - commit [8d4ee2a](https://github.com/yapy28/Wordnet2Wikidata-Mappings/commit/8d4ee2a)
+- 2026-09-29: English-wordnet PR for QID updates - commit [8d4ee2a](https://github.com/yapy28/pangolink/commit/8d4ee2a)
   - Updated 7 Wikidata QIDs that redirect to new IDs in english-wordnet repo
   - Removed duplicate Q40658797 from noun.animal.yaml
   - PR pushed to fork, ready for upstream merge
@@ -59,7 +59,7 @@ Finished work, newest first: `- YYYY-MM-DD: what (link/commit)`.
 
 ## Links
 
-- Repository: https://github.com/yapy28/Wordnet2Wikidata-Mappings
+- Repository: https://github.com/yapy28/pangolink
 - Comprehensive dashboard: `data/output/20261101/comprehensive_dashboard.html`
 - Comparison table: `data/output/20261101/full_comparison_table.csv`
 - QuickStatements: `data/output/20261101/quickstatements/`

@@ -23,7 +23,7 @@ except ImportError:
 
 WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
 API_ENDPOINT = "https://www.wikidata.org/w/api.php"
-USER_AGENT = "PangoLink/0.1 (https://github.com/Yapy28/Wordnet2Wikidata-Mappings)"
+USER_AGENT = "PangoLink/0.1 (https://github.com/yapy28/pangolink)"
 BASE_DIR = Path(__file__).resolve().parent
 
 # Two-stage fetch. WDQS enforces a ~60 s query timeout, and the wikibase:label

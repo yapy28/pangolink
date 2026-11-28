@@ -21,7 +21,7 @@ except ImportError:
     import yaml
 
 WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
-USER_AGENT = "PangoLink/0.1 (https://github.com/Yapy28/Wordnet2Wikidata-Mappings)"
+USER_AGENT = "PangoLink/0.1 (https://github.com/yapy28/pangolink)"
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # Go to repo root
 OUT_DIR = BASE_DIR / "data" / "output" / "20261101"

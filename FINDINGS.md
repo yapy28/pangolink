@@ -35,7 +35,7 @@ Started 2026-11-01. Open work: `TODO.md`; finished: `DONE.md`.
   3. **Cholestasis/Acholia (i110785)**: Cholestasis (Q1075923) and acholia (Q8187550) are two different conditions per WordNet community. Decision: **LEAVE** - propose a WordNet-side synset split instead of removing a Wikidata statement.
 - **Implication**: These decisions override automatic fix proposals. The `generate_proposals_v2.py` script now consumes `decisions.csv` and respects human decisions.
 - **Files**: `data/output/20261101/manual_review/decisions.csv`, `scripts/generate_proposals_v2.py`
-- **Commit**: [8d4ee2a](https://github.com/yapy28/Wordnet2Wikidata-Mappings/commit/8d4ee2a) - "Decisions loop, all-mappings tab, refresh pipeline"
+- **Commit**: [8d4ee2a](https://github.com/yapy28/pangolink/commit/8d4ee2a) - "Decisions loop, all-mappings tab, refresh pipeline"
 
 ### Finding 2026-11-01: QuickStatements parsing bug fixed
 
