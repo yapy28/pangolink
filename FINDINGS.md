@@ -4,6 +4,27 @@ Findings with evidence links: `### Finding YYYY-MM-DD: title`.
 
 Started 2026-11-01. Open work: `TODO.md`; finished: `DONE.md`.
 
+### Finding 2026-11-28: Wikidata refuses parallel bulk requests (429)
+
+- **Issue**: `fetch_wikidata.py` fetched labels with 6 parallel `wbgetentities` calls; Wikidata answered `429 Too Many Requests` and the refresh died.
+- **Rule**: never parallelise requests to the Wikidata API or the query service. One call at a time, a real User-Agent, `maxlag=5`, and wait as long as `Retry-After` says. Prefer one SPARQL query over many API calls.
+- **Fix**: label fetch is serial, honours `Retry-After` and `maxlag` (`scripts/fetch_wikidata.py`).
+
+### Finding 2026-11-28: All-mappings join kept only one Wikidata ID per item
+
+- **Issue**: the SPARQL export has one row per statement, and `build_comparison_table.py` kept the first row per QID. 15,589 items carry both P8814 and P5063, but the table only ever saw one of them, so no mapping ever showed both IDs matching.
+- **Fix**: all rows of an item are merged; several values are joined with `|`; the match flags test membership. Test: `tests/test_comparison_table.py`.
+
+### Finding 2026-11-28: Shared-ID violations with a synset unknown to OEWN/OENN were dropped
+
+- **Issue**: `fetch_violations.py` only kept a P8814 violation row when the synset ID exists in OEWN/OENN. Duplicates on stale or deleted synset IDs never reached review.
+- **Fix**: rows are kept and flagged `synset_in_sources = 0` (stale ID, a Wikidata-side fix).
+
+### Finding 2026-11-28: OENN curated data is moving into OEWN
+
+- **Source**: english-namenet commit `cb31e66` (2026-11-06) deleted `data/curated`; the move into OEWN (`name.*` files, POS `e`) is english-wordnet issue #1403 / PR #1456, still open.
+- **Decision**: track OENN at `12d0947` (last commit with the curated data) until #1456 merges; keep OEWN and OENN separate until then. Upstream is `globalwordnet/*`, not the yapy28 forks.
+
 ### Finding 2026-11-02: WordNet presentation decisions
 
 - **Source**: WordNet community presentation/discussion

@@ -73,25 +73,32 @@ def expand_mapped_rows(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
 
 
 def build_wikidata_index(rows: List[Dict[str, str]]) -> Dict[str, Dict[str, str]]:
+    """One entry per QID. The SPARQL export has one row per statement (an ILI or a synset ID), so an
+    item with both P5063 and P8814 spans several rows: merge them, joining multiple values with '|'."""
     index: Dict[str, Dict[str, str]] = {}
+    ilis: Dict[str, Set[str]] = {}
+    ssids: Dict[str, Set[str]] = {}
 
-    # Keep first valid row per QID. This is enough for basic verification join.
     for row in rows:
         qid = (row.get("qid") or "").strip()
         if not QID_RE.match(qid):
             continue
-        if qid in index:
-            continue
+        if qid not in index:
+            index[qid] = {
+                "entity_uri": row.get("entity_uri", ""),
+                "qid": qid,
+                "entity_label": row.get("entity_label", ""),
+                "entity_description": row.get("entity_description", ""),
+            }
+            ilis[qid], ssids[qid] = set(), set()
+        if row.get("ili"):
+            ilis[qid].add(row["ili"].strip())
+        if row.get("ssid"):
+            ssids[qid].add(row["ssid"].strip())
 
-        index[qid] = {
-            "entity_uri": row.get("entity_uri", ""),
-            "qid": qid,
-            "entity_label": row.get("entity_label", ""),
-            "entity_description": row.get("entity_description", ""),
-            "wd_ili": row.get("ili", ""),
-            "wd_ssid": row.get("ssid", ""),
-        }
-
+    for qid, entry in index.items():
+        entry["wd_ili"] = "|".join(sorted(ilis[qid]))
+        entry["wd_ssid"] = "|".join(sorted(ssids[qid]))
     return index
 
 
@@ -117,8 +124,8 @@ def compute_flags(row: Dict[str, str]) -> Dict[str, str]:
 
     return {
         "flag_qid_join_found": "1" if row.get("qid", "") else "0",
-        "flag_match_ssid_exact": "1" if synset_id and row.get("wd_ssid", "") and synset_id == row.get("wd_ssid", "") else "0",
-        "flag_match_ili_exact": "1" if syn_ili and row.get("wd_ili", "") and syn_ili == row.get("wd_ili", "") else "0",
+        "flag_match_ssid_exact": "1" if synset_id and synset_id in row.get("wd_ssid", "").split("|") else "0",
+        "flag_match_ili_exact": "1" if syn_ili and syn_ili in row.get("wd_ili", "").split("|") else "0",
         "flag_label_in_members_exact": "1" if label and label in members_set else "0",
         "flag_label_in_members_norm": "1" if label_norm and label_norm in members_norm else "0",
         "flag_def_desc_overlap_any": "1" if overlap > 0 else "0",

@@ -21,16 +21,16 @@ except ImportError:
     import yaml
 
 WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
-USER_AGENT = "violation-fetcher/0.1 (research script)"
+USER_AGENT = "PangoLink/0.1 (https://github.com/Yapy28/Wordnet2Wikidata-Mappings)"
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # Go to repo root
 OUT_DIR = BASE_DIR / "data" / "output" / "20261101"
 if len(sys.argv) > 1:  # python scripts/fetch_violations.py [run_dir]
     OUT_DIR = Path(sys.argv[1])
 
-# Paths to source repos
-OEWN_ROOT = Path("~/git/english-wordnet/src/yaml").expanduser()
-OENN_ROOT = Path("~/git/english-namenet/data/curated").expanduser()
+# Source data as materialised by refresh_mappings.py (same inputs as the All mappings table)
+OEWN_ROOT = BASE_DIR / "scripts" / "data_sources" / "english-wordnet" / "src" / "yaml"
+OENN_ROOT = BASE_DIR / "scripts" / "data_sources" / "english-namenet" / "data" / "curated"
 
 
 def run_wdqs(query: str, max_retries: int = 6) -> List[dict]:
@@ -230,6 +230,39 @@ def fetch_p8814_violations() -> List[Dict[str, str]]:
     return results
 
 
+def fetch_p8814_single_value_violations() -> List[Dict[str, str]]:
+    """
+    Fetch P8814 "single value" violations: Wikidata items that carry several synset IDs
+    (goal 4). Kept apart from the shared-ID groups (goal 3) because they end in proposals to
+    OEWN/OENN, not in removals.
+
+    Returns: one row per (item, synset ID)
+    """
+    query = """
+    SELECT DISTINCT ?entity ?entityLabel ?entityDescription ?ssid WHERE {
+      ?entity wdt:P8814 ?ssid .
+      ?entity wdt:P8814 ?other .
+      FILTER(?ssid != ?other)
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    }
+    ORDER BY ?entity ?ssid
+    """
+
+    print("  Querying P8814 single-value violations...")
+    results = []
+    for row in run_wdqs(query):
+        entity_uri = row.get("entity", {}).get("value", "")
+        results.append({
+            "type": "p8814_single_value",
+            "entity": entity_uri,
+            "qid": entity_uri.rsplit("/", 1)[-1] if entity_uri else "",
+            "label": row.get("entityLabel", {}).get("value", ""),
+            "description": row.get("entityDescription", {}).get("value", ""),
+            "synset_id": row.get("ssid", {}).get("value", ""),
+        })
+    return results
+
+
 def build_ili_synset_lookup() -> Dict[str, List[dict]]:
     """Build ILI -> synset lookup from OEWN/OENN."""
     ili_map = {}
@@ -421,28 +454,29 @@ def build_violation_table(violations: List[Dict[str, str]], ili_map: Dict[str, L
         description = v.get("description", "")
         synset_id = v.get("synset_id", "")
         
-        if vtype == "p8814":
-            # P8814 violation: synset with multiple QIDs
-            if synset_id in s2s:
-                synset = s2s[synset_id]
-                row = {
-                    "violation_type": "p8814",
-                    "synset_id": synset_id,
-                    "qid": qid,
-                    "wikidata_label": label,
-                    "wikidata_description": description,
-                    "synset_definition": synset.get("definition", ""),
-                    "synset_members": synset.get("members", ""),
-                    "synset_ili": synset.get("ili", ""),
-                    "synset_source": synset.get("source", ""),
-                    "synset_wikidata_qids": "|".join(synset.get("wikidata_qids", [])),
-                }
-                # Add other synsets with this QID
-                if qid in qid_map:
-                    other_synsets = [s["synset_id"] for s in qid_map[qid] if s["synset_id"] != synset_id]
-                    if other_synsets:
-                        row["other_synsets_with_qid"] = "|".join(other_synsets)
-                rows.append(row)
+        if vtype in ("p8814", "p8814_single_value"):
+            # P8814: a synset on several items, or (single value) an item with several synsets.
+            # A synset ID unknown to OEWN/OENN is kept and flagged: a stale ID is itself a finding.
+            synset = s2s.get(synset_id, {})
+            row = {
+                "violation_type": vtype,
+                "synset_in_sources": "1" if synset_id in s2s else "0",
+                "synset_id": synset_id,
+                "qid": qid,
+                "wikidata_label": label,
+                "wikidata_description": description,
+                "synset_definition": synset.get("definition", ""),
+                "synset_members": synset.get("members", ""),
+                "synset_ili": synset.get("ili", ""),
+                "synset_source": synset.get("source", ""),
+                "synset_wikidata_qids": "|".join(synset.get("wikidata_qids", [])),
+            }
+            # Add other synsets with this QID
+            if qid in qid_map:
+                other_synsets = [s["synset_id"] for s in qid_map[qid] if s["synset_id"] != synset_id]
+                if other_synsets:
+                    row["other_synsets_with_qid"] = "|".join(other_synsets)
+            rows.append(row)
         else:
             # P5063 violation
             row = {
@@ -497,6 +531,10 @@ print("\nFetching P8814 violations...")
 p8814 = fetch_p8814_violations()
 print(f"  Found {len(p8814)} rows")
 
+print("\nFetching P8814 single-value violations...")
+p8814_single = fetch_p8814_single_value_violations()
+print(f"  Found {len(p8814_single)} rows")
+
 # Combine all P5063 violations
 all_p5063 = p5063_single + p5063_unique
 
@@ -504,6 +542,7 @@ all_p5063 = p5063_single + p5063_unique
 print("\nBuilding enriched tables...")
 p5063_rows = build_violation_table(all_p5063, i2s, qid_map)
 p8814_rows = build_violation_table(p8814, i2s, qid_map)
+p8814_single_rows = build_violation_table(p8814_single, i2s, qid_map)
 
 # Write output
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -526,6 +565,14 @@ with (OUT_DIR / "p8814_violations_from_wd.csv").open('w', encoding='utf-8', newl
     writer.writeheader()
     writer.writerows(p8814_rows)
 
+print(f"Writing P8814 single-value violations ({len(p8814_single_rows)} rows)...")
+fieldnames_single = sorted({k for row in p8814_single_rows for k in row})
+with (OUT_DIR / "p8814_single_value_from_wd.csv").open('w', encoding='utf-8', newline='') as f:
+    writer = csv.DictWriter(f, fieldnames=fieldnames_single)
+    writer.writeheader()
+    writer.writerows(p8814_single_rows)
+
 print("\nDone!")
 print(f"P5063: {len(p5063_rows)} rows -> {OUT_DIR / 'p5063_violations_from_wd.csv'}")
 print(f"P8814: {len(p8814_rows)} rows -> {OUT_DIR / 'p8814_violations_from_wd.csv'}")
+print(f"P8814 single value: {len(p8814_single_rows)} rows -> {OUT_DIR / 'p8814_single_value_from_wd.csv'}")

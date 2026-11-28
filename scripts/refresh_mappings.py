@@ -10,7 +10,7 @@ live Wikidata, then regenerates the dashboard so it embeds the fresh table:
   2. extract_yaml.py            -> scripts/output/merged_mapped.csv
   3. fetch_wikidata.py          -> scripts/output/wikidata_wordnet_links.csv (live SPARQL)
   4. build_comparison_table.py  -> scripts/output/comparison_table.csv
-  5. Copy it to data/output/<YYYYMMDD>/comparison_table.csv (today's run dir)
+  5. Copy it, the full synset list and the Wikidata export to data/output/<YYYYMMDD>/
   6. generate_dashboard.py      -> picks the newest comparison table automatically
 
 The violation tabs are untouched: generate_dashboard.py still reads the latest
@@ -24,6 +24,7 @@ Usage:
     --skip-fetch reuses the existing scripts/output/wikidata_wordnet_links.csv.
 """
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -43,7 +44,8 @@ def materialise(repo: Path, ref: str, dest: Path) -> None:
     """Export `ref` of the local repo into dest/ via git archive (no checkout needed)."""
     archive = subprocess.run(["git", "-C", str(repo), "archive", ref],
                              check=True, capture_output=True).stdout
-    dest.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(dest, ignore_errors=True)  # files deleted upstream must not linger
+    dest.mkdir(parents=True)
     with tarfile.open(fileobj=BytesIO(archive), mode="r:") as tar:
         tar.extractall(dest, filter="data")
     print(f"materialised {repo.name} @ {ref} -> {dest}")
@@ -76,9 +78,15 @@ def main() -> None:
 
     run_dir = args.run_dir or DATA_OUT / datetime.now().strftime("%Y%m%d")
     run_dir.mkdir(parents=True, exist_ok=True)
-    dest = run_dir / "comparison_table.csv"
-    shutil.copy2(OUT / "comparison_table.csv", dest)
-    print(f"copied comparison table -> {dest}")
+    versions = {name: subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%h %cs", ref],
+                                     capture_output=True, text=True, check=True).stdout.strip()
+                for name, repo, ref in (("oewn", args.wordnet_repo, args.wordnet_ref),
+                                        ("oenn", args.namenet_repo, args.namenet_ref))}
+    versions["wikidata"] = datetime.now().strftime("%Y-%m-%d")
+    (run_dir / "sources.json").write_text(json.dumps(versions, indent=1), encoding="utf-8")
+    for name in ("comparison_table.csv", "all_synsets.csv", "wikidata_wordnet_links.csv"):
+        shutil.copy2(OUT / name, run_dir / name)  # the run folder holds every input of the analysis
+    print(f"copied comparison table, synset list and Wikidata export -> {run_dir}")
 
     run("generate_dashboard.py")
     print("done — the dashboard now embeds the fresh All mappings table.")

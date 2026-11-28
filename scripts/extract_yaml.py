@@ -70,10 +70,7 @@ def parse_yaml_file(path: Path) -> List[Dict[str, str]]:
         if not isinstance(synset_id, str) or not isinstance(payload, dict):
             continue
 
-        # Only include entries that have a wikidata mapping
-        wikidata = payload.get("wikidata")
-        if wikidata is None:
-            continue
+        wikidata = payload.get("wikidata")  # None: no mapping (kept for all_synsets.csv only)
 
         definition_raw = payload.get("definition", "")
         if isinstance(definition_raw, list):
@@ -90,7 +87,7 @@ def parse_yaml_file(path: Path) -> List[Dict[str, str]]:
         ili_raw = payload.get("ili")
         ili = str(ili_raw).strip() if ili_raw is not None else ""
 
-        qids = normalize_qids(wikidata)
+        qids = normalize_qids(wikidata) if wikidata is not None else []
         wikidata_qid = "|".join(qids)
         qid_count = len(qids)
         multi_qid = "TRUE" if qid_count > 1 else "FALSE"
@@ -105,6 +102,7 @@ def parse_yaml_file(path: Path) -> List[Dict[str, str]]:
             "multi_qid": multi_qid,
             "qid_count": str(qid_count),
             "review_status": review_status,
+            "_mapped": wikidata is not None,
         })
 
     return rows
@@ -120,14 +118,14 @@ def extract_from_repo(root: Path, label: str) -> List[Dict[str, str]]:
     for fp in sorted(yaml_files):
         rows = parse_yaml_file(fp)
         all_rows.extend(rows)
-    print(f"{label}: {len(all_rows)} entries with wikidata mapping found")
+    print(f"{label}: {len(all_rows)} synsets, {sum(r['_mapped'] for r in all_rows)} with wikidata mapping")
     return all_rows
 
 
 def write_csv(path: Path, rows: List[Dict[str, str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
+        writer = csv.DictWriter(f, fieldnames=FIELDNAMES, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
     print(f"Wrote: {path}")
@@ -150,9 +148,23 @@ def build_merged(oewn_rows: List[Dict[str, str]], oenn_rows: List[Dict[str, str]
     return list(merged.values())
 
 
+def write_all_synsets(path: Path, oewn_all: List[Dict[str, str]], oenn_all: List[Dict[str, str]]) -> None:
+    """Every synset with its ILI, mapped or not: the analysis needs to know which synsets exist."""
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["synset_id", "ili", "members", "definition", "wikidata_qid", "source"],
+                                extrasaction="ignore")
+        writer.writeheader()
+        for label, rows in (("OEWN", oewn_all), ("OENN", oenn_all)):
+            writer.writerows({**r, "source": label} for r in rows)
+    print(f"Wrote: {path}")
+
+
 def main() -> None:
-    oewn_rows = extract_from_repo(OEWN_ROOT, "OEWN")
-    oenn_rows = extract_from_repo(OENN_ROOT, "OENN")
+    oewn_all = extract_from_repo(OEWN_ROOT, "OEWN")
+    oenn_all = extract_from_repo(OENN_ROOT, "OENN")
+    write_all_synsets(OUT_DIR / "all_synsets.csv", oewn_all, oenn_all)
+    oewn_rows = [r for r in oewn_all if r["_mapped"]]
+    oenn_rows = [r for r in oenn_all if r["_mapped"]]
     merged_rows = build_merged(oewn_rows, oenn_rows)
 
     write_csv(OUT_DIR / "oewn_mapped.csv", oewn_rows)
@@ -161,7 +173,7 @@ def main() -> None:
     merged_path = OUT_DIR / "merged_mapped.csv"
     merged_path.parent.mkdir(parents=True, exist_ok=True)
     with merged_path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDNAMES + ["in_oewn", "in_oenn"])
+        writer = csv.DictWriter(f, fieldnames=FIELDNAMES + ["in_oewn", "in_oenn"], extrasaction="ignore")
         writer.writeheader()
         writer.writerows(merged_rows)
     print(f"Wrote: {merged_path}")

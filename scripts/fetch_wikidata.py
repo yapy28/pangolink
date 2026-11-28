@@ -9,9 +9,7 @@ import csv
 import io
 import subprocess
 import sys
-import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -25,7 +23,7 @@ except ImportError:
 
 WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
 API_ENDPOINT = "https://www.wikidata.org/w/api.php"
-USER_AGENT = "oewn-oenn-fetch/0.1 (research script; contact: you@example.com)"
+USER_AGENT = "PangoLink/0.1 (https://github.com/Yapy28/Wordnet2Wikidata-Mappings)"
 BASE_DIR = Path(__file__).resolve().parent
 
 # Two-stage fetch. WDQS enforces a ~60 s query timeout, and the wikibase:label
@@ -102,12 +100,18 @@ def run_wdqs(query: str, max_retries: int = 8) -> List[dict]:
     return []
 
 
+class RetryLater(Exception):
+    def __init__(self, seconds: float):
+        super().__init__(f"server asked to wait {seconds}s")
+        self.seconds = seconds
+
+
 def fetch_labels(qids: List[str]) -> Dict[str, Dict[str, str]]:
     """Fetch the en label and description for each QID via the Action API
-    (wbgetentities, 50 ids per call, a few parallel workers)."""
+    (wbgetentities, 50 ids per call, one call at a time as the API etiquette asks; a 429 or
+    maxlag answer is retried after the wait the server asks for)."""
     batches = [qids[i:i + LABEL_BATCH] for i in range(0, len(qids), LABEL_BATCH)]
     progress = {"done": 0}
-    lock = threading.Lock()
 
     def get_batch(batch: List[str]) -> dict:
         data = {}
@@ -121,32 +125,37 @@ def fetch_labels(qids: List[str]) -> Dict[str, Dict[str, str]]:
                         "ids": "|".join(batch),
                         "props": "labels|descriptions",
                         "languages": "en",
+                        "maxlag": 5,
                     },
                     headers={"User-Agent": USER_AGENT},
                     timeout=60,
                 )
+                if r.status_code == 429 or r.headers.get("X-Database-Lag"):
+                    raise RetryLater(float(r.headers.get("Retry-After", 5)))
                 r.raise_for_status()
                 data = r.json()
                 break
+            except RetryLater as wait:
+                if attempt == 7:
+                    raise
+                time.sleep(wait.seconds)
             except (requests.RequestException, ValueError) as exc:
                 if attempt == 7:
                     raise
                 print(f"  label batch failed ({exc.__class__.__name__}: {exc}), retrying...")
                 time.sleep(1.0 * (attempt + 1))
-        with lock:
-            progress["done"] += len(batch)
-            if progress["done"] % 2500 < LABEL_BATCH or progress["done"] >= len(qids):
-                print(f"  labels: {progress['done']}/{len(qids)}")
+        progress["done"] += len(batch)
+        if progress["done"] % 2500 < LABEL_BATCH or progress["done"] >= len(qids):
+            print(f"  labels: {progress['done']}/{len(qids)}")
         return data
 
     out: Dict[str, Dict[str, str]] = {}
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        for data in pool.map(get_batch, batches):
-            for qid, ent in data.get("entities", {}).items():
-                out[qid] = {
-                    "label": ent.get("labels", {}).get("en", {}).get("value", ""),
-                    "description": ent.get("descriptions", {}).get("en", {}).get("value", ""),
-                }
+    for data in map(get_batch, batches):
+        for qid, ent in data.get("entities", {}).items():
+            out[qid] = {
+                "label": ent.get("labels", {}).get("en", {}).get("value", ""),
+                "description": ent.get("descriptions", {}).get("en", {}).get("value", ""),
+            }
     return out
 
 
