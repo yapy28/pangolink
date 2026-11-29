@@ -228,6 +228,23 @@ def load_resources(versions, goals):
     return items
 
 
+def load_relations(run_dir):
+    """The relations study (study_relations.py): per relation, how Wikidata already links the pairs,
+    plus every pair with the statements found. None when the study has not run."""
+    rdir = run_dir / "relations"
+    if not (rdir / "summary.json").exists():
+        return None
+    summary = json.loads((rdir / "summary.json").read_text(encoding="utf-8"))
+    found = defaultdict(list)
+    for l in load_csv(rdir / "wikidata_links.csv"):
+        found[(l["from_qid"], l["to_qid"])].append(l["property"] + (">" if l["direction"] == "from->to" else "<"))
+    rels = list(summary["relations"])
+    pairs = [[rels.index(r["relation"]), r["from_qid"], r["to_qid"], r["from_words"].split("|")[0],
+              r["to_words"].split("|")[0], " ".join(sorted(set(found.get((r["from_qid"], r["to_qid"]), []))))]
+             for r in load_csv(rdir / "pairs.csv")]
+    return {"summary": summary, "rels": rels, "pairs": pairs}
+
+
 def build_rows(violations, fixes, value_field, prop, crosscheck, reasons, dnotes=None):
     """Attach role (remove / keep / valid / deferred) and the QID to keep to every violation row."""
     dnotes = dnotes or {}
@@ -418,6 +435,7 @@ def main(run_dir=None):
         f["klab"] = (lookup.get((f["prop"], f["keep"], f["value"])) or {}).get("lab", "")
 
     payload["resources"] = load_resources(payload["versions"], payload["goals"])
+    payload["relations"] = load_relations(OUTPUT_DIR)
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = TEMPLATE.replace("/*__DATA__*/null", blob)
     DASHBOARD_PATH.write_text(html, encoding="utf-8")
@@ -825,7 +843,7 @@ const tabs = [
   {id:'i2', label:'Wikidata ILIs missing in WordNet or CILI', n:G.i2.length},
   {id:'i3', label:'ILIs on several Wikidata QIDs', n:groupsOf(i3rows, r => r.ili)},
   {id:'i4', label:'Wikidata QIDs with several ILIs', n:groupsOf(i4rows, r => r.q)},
-  {id:'rel', label:'WordNet relations as Wikidata statements (study)', grp:'More'},
+  {id:'rel', label:'WordNet relations as Wikidata statements (study)', n:D.relations ? D.relations.pairs.length : undefined, grp:'More'},
   {id:'out', label:'Downloads', n:G.outputs.length}] : []),
   {id:'res', label:'Resources'},
   {id:'tech', label:'Technical details'},
@@ -889,11 +907,7 @@ function build(id) {
     T[id] = makeTable($('#t-' + id, el), {rows, cols:violationCols(), limit:500, filters:[{k:'cat', label:'All categories', opts:catOpts(rows), get:r => r.cat}, {k:'role', label:'All verdicts', opts:roleOpts, get:r => r.role}, ...srcFilters]});
     return;
   }
-  if (id === 'rel') { el.innerHTML = `<div class="card"><h2>${esc(tabTitle('rel'))}</h2><p class="q">Can WordNet's relations become Wikidata statements?</p>
-    <table class="plain"><tr><th>WordNet</th><th>Example</th><th>Wikidata</th><th>Status</th></tr>
-    <tr><td>instance hypernym</td><td>Paris → national capital</td><td>${propLink2('P31')}</td><td class="muted">study pending</td></tr>
-    <tr><td>member holonym</td><td>France → NATO · tree → forest</td><td>${propLink2('P463')} / ${propLink2('P361')} / ${propLink2('P171')}</td><td class="muted">study pending</td></tr>
-    <tr><td>part holonym</td><td>wheel → car</td><td>${propLink2('P361')}</td><td class="muted">study pending</td></tr></table></div>`; return; }
+  if (id === 'rel') return relations(el);
   if (id === 'out') { el.innerHTML = `<div class="card"><h2>Downloads</h2><p class="q">Everything the tabs produce, in one place. Nothing here has been run on Wikidata.</p>
     <div class="toolbar"><a class="btn primary" href="${esc(G.zip)}" download>Download all (zip)</a></div>
     <table class="plain"><tr><th>File</th><th>Kind</th><th>Lines</th></tr>${G.outputs.map(o => `<tr><td><a href="${esc(o.path)}" download>${esc(o.path.split('/').pop())}</a></td><td>${esc(o.kind)}</td><td>${fmt(o.n)}</td></tr>`).join('')}</table>
@@ -920,7 +934,7 @@ function overview(el) {
     [`One WordNet ID on several Wikidata items`, unit('s3', groupsOf(s3rows, r => r.sid), 'synsets'), unit('i3', groupsOf(i3rows, r => r.ili), 'ILIs'), num(new Set(reviewRows.map(r => r.prop + (r.prop === 'P5063' ? r.ili : r.sid))).size), num(dec), num(fixesN)],
     [`Several WordNet IDs on one Wikidata item`, unit('s4', G.s4.length, 'items'), unit('i4', groupsOf(i4rows, r => r.q), 'items'), num(needs('s4') + groupsOf(i4rows, r => r.q)), dash, dash],
     [`Wikidata items whose synset ID and ILI don't match`, `<td class="num" colspan="2"><a href="#con" data-show="con">${fmt(G.con.length)}</a> <span class="muted">items, out of ${fmt(GS.sources.wikidata_items)} that carry either ID</span></td>`, num(needs('con')), dash, num(n('consistency', ['add_ili','add_synset_id']))],
-    [`WordNet relations as Wikidata statements`, `<td colspan="5" class="muted"><a href="#rel" data-show="rel">study not started</a></td>`],
+    [`WordNet relations as Wikidata statements`, D.relations ? `<td class="num" colspan="2"><a href="#rel" data-show="rel">${fmt(D.relations.pairs.length)}</a> <span class="muted">pairs studied, ${fmt(D.relations.pairs.filter(p => !p[5]).length)} not linked yet</span></td><td colspan="3" class="muted">study only</td>` : `<td colspan="5" class="muted"><a href="#rel" data-show="rel">study not started</a></td>`],
   ];
   el.innerHTML = `
   <div class="card hero">${D.icon}<div><h2>PangoLink</h2><p class="q">Every WordNet ↔ Wikidata link, checked both ways: what is missing on each side, what is duplicated, what disagrees.</p>
@@ -936,6 +950,46 @@ function overview(el) {
     ${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).join('')}</tr>`).join('')}</table></div>
     <div class="note">Click a number to open its list. One item can appear in more than one row. Nothing has been sent to Wikidata.</div></div>`;
   el.addEventListener('click', e => { const lk = e.target.closest('[data-show]'); if (lk) { e.preventDefault(); show(lk.dataset.show); } });
+}
+
+/* WordNet relations: what Wikidata already says for each pair. A and B are the two synsets, named per relation. */
+const RELS = {
+  instance_hypernym:{name:'is an instance of', a:'instance', b:'class', ex:'Kumasi is a city'},
+  hypernym:{name:'is a kind of', a:'narrower', b:'broader', ex:'a manor is a kind of mansion'},
+  mero_part:{name:'has as a part', a:'whole', b:'part', ex:'Iowa has Des Moines as a part'},
+  mero_member:{name:'has as a member', a:'group', b:'member', ex:'the family Apocynaceae has the genus Acocanthera'},
+  mero_substance:{name:'is made of', a:'thing', b:'substance', ex:'ilmenite contains titanium'},
+};
+function relations(el) {
+  const R = D.relations;
+  if (!R) { el.innerHTML = `<div class="card"><h2>${esc(tabTitle('rel'))}</h2><p class="q">Study not run yet.</p></div>`; return; }
+  const L = R.summary.labels, plab = p => `${esc(L[p] || p)} <span class="id">${esc(p)}</span>`;
+  const how = (rel, k) => { const [p, dir] = k.split(' '); const r = RELS[rel]; const fwd = dir === 'from->to';
+    return `${r[fwd ? 'a' : 'b']} → ${r[fwd ? 'b' : 'a']}: ${plab(p)}`; };
+  const goodPair = R.pairs.find(p => R.rels[p[0]] === 'mero_member' && p[5].split(' ').includes('P171<'));
+  const rows = R.rels.map(rel => { const x = R.summary.relations[rel], r = RELS[rel];
+    return `<tr><td><b>${esc(r.name)}</b><div class="sub">e.g. ${esc(r.ex)}</div></td><td class="num">${fmt(x.pairs)}</td>
+      <td class="num">${fmt(x.connected)} <span class="muted">${pct(x.connected, x.pairs)}</span></td>
+      <td>${x.top.slice(0, 3).map(([k, n]) => `<div>${how(rel, k)} <span class="muted">${fmt(n)}</span></div>`).join('')}</td>
+      <td class="num">${fmt(x.pairs - x.connected)}</td></tr>`; }).join('');
+  el.innerHTML = `<div class="card"><h2>${esc(tabTitle('rel'))}</h2>
+    <p class="q">WordNet links its synsets with relations (a city is an instance of “city”, a state has cities as parts). Where both synsets have a Wikidata item, could the relation become a Wikidata statement? First: how does Wikidata already link these pairs?</p>
+    <div class="note">Study only: nothing is proposed or sent. Pairs where each synset has exactly one QID.</div>
+    <div class="scroll"><table class="plain"><tr><th>WordNet relation</th><th class="num">Pairs with a QID on both sides</th><th class="num">Already linked on Wikidata</th><th>How Wikidata links them (most common)</th><th class="num">Not linked yet</th></tr>${rows}</table></div>
+    <details class="gb" open><summary>What we learned</summary>
+      <div class="gbrow"><span class="pill valid">${MARK.good[0]}</span> <span>the pair is linked with the property that fits the kind of thing ${goodPair ? `<span class="ex">${esc(goodPair[4])} (${esc(goodPair[2])}) → parent taxon → ${esc(goodPair[3])} (${esc(goodPair[1])})</span>` : ''}</span></div>
+      <ul><li><b>The right property depends on the kind of thing:</b> people take occupation (P106), not instance of · places take country (P17) or located in (P131), not part of · species take parent taxon (P171), not member of.</li>
+      <li><b>Pairs not linked yet are the candidates:</b> each would get the property Wikidata uses for the same kind of pair, then go to review.</li></ul></details>
+    <div id="t-rel"></div></div>`;
+  const pr = R.pairs.map(p => ({rel:R.rels[p[0]], a:p[1], b:p[2], aw:p[3], bw:p[4], links:p[5]}));
+  makeTable($('#t-rel', el), {rows:pr, limit:500, cols:[
+    {k:'rel', label:'WordNet relation', render:r => esc(RELS[r.rel].name), text:r => RELS[r.rel].name},
+    {grp:'wd', k:'a', label:'A', cls:'wide', render:r => `${wdl(r.a, `<b>${esc(r.aw)}</b>`)} <span class="id">${esc(r.a)}</span><div class="sub">${esc(RELS[r.rel].a)}</div>`, text:r => r.aw + ' ' + r.a},
+    {grp:'wd', k:'b', label:'B', cls:'wide', render:r => `${wdl(r.b, `<b>${esc(r.bw)}</b>`)} <span class="id">${esc(r.b)}</span><div class="sub">${esc(RELS[r.rel].b)}</div>`, text:r => r.bw + ' ' + r.b},
+    {grp:'an', k:'links', label:'Already on Wikidata', cls:'wide', render:r => r.links ? r.links.split(' ').map(x => `<div>${how(r.rel, x.slice(0, -1) + (x.endsWith('>') ? ' from->to' : ' to->from'))}</div>`).join('') : '<span class="pill unresolved">not linked yet</span>',
+     text:r => r.links.split(' ').map(x => L[x.slice(0, -1)] || '').join(' ') + (r.links ? '' : ' not linked')}],
+    filters:[{k:'rel', label:'Relation: any', opts:() => R.rels.map(k => [k, RELS[k].name]), get:r => r.rel},
+             {k:'linked', label:'Linked: any', opts:() => [['1', 'Already linked'], ['0', 'Not linked yet']], get:r => r.links ? '1' : '0'}]});
 }
 
 function technical(el) {

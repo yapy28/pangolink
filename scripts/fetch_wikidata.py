@@ -64,12 +64,10 @@ def run_wdqs(query: str, max_retries: int = 8) -> List[dict]:
     last_error: Optional[Exception] = None
     for attempt in range(max_retries):
         try:
-            response = requests.get(
-                WDQS_ENDPOINT,
-                params={"query": query},
-                headers=headers,
-                timeout=120,
-            )
+            if len(query) > 4000:  # long queries (VALUES lists) go in the body: a long URL gets HTTP 431
+                response = requests.post(WDQS_ENDPOINT, data={"query": query}, headers=headers, timeout=120)
+            else:
+                response = requests.get(WDQS_ENDPOINT, params={"query": query}, headers=headers, timeout=120)
             response.raise_for_status()
             rows = list(csv.DictReader(io.StringIO(response.text)))
             if rows and any(v is None for v in rows[-1].values()):

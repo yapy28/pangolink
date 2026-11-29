@@ -423,6 +423,8 @@ FodyWeavers.xsd
 
 # Local working notes (do not push)
 working.md
+notes/
+CLAUDE.local.md
 docs/*_draft.md
 docs/*_walkthrough.md
 docs/INTERACTIVE_PLAN.md
