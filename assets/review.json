@@ -1,0 +1,307 @@
+{
+ "_about": "One definition per review tab, read by the dashboard, the review workbook and the review app. statuses: key -> [label, marker (fine | needs | wrong), what to do]. decisions: what a reviewer can choose (draft).",
+ "tabs": {
+  "s1": {
+   "name": "WordNet synset links missing on Wikidata",
+   "sheet": "WordNet synsets not on Wikidata",
+   "decisions": [
+    "add it",
+    "don't add",
+    "decide later"
+   ],
+   "statuses": {
+    "add": [
+     "Item lacks the synset ID",
+     "wrong",
+     "Add it (ready to send)"
+    ],
+    "item_has_other_id": [
+     "Item has another synset ID",
+     "needs",
+     "Adding would give it two: decide which is right"
+    ],
+    "id_on_other_item": [
+     "Synset ID already on another item",
+     "needs",
+     "Adding would put it on two items: decide which"
+    ],
+    "no_ids": [
+     "No WordNet 3.1 ID and no ILI",
+     "needs",
+     "Nothing Wikidata can hold yet: propose a new ILI to CILI"
+    ],
+    "no_wn31_id": [
+     "No WordNet 3.1 ID",
+     "fine",
+     "Only the ILI can be added (see ILI tabs)"
+    ],
+    "item_redirect": [
+     "QID in WordNet is a redirect",
+     "wrong",
+     "Fix the QID in WordNet to the target item"
+    ],
+    "item_deleted": [
+     "QID in WordNet is deleted",
+     "wrong",
+     "Fix or drop the QID in WordNet"
+    ],
+    "item_invalid": [
+     "Not a QID",
+     "wrong",
+     "WordNet holds something that is not a QID: fix it"
+    ],
+    "item_unknown": [
+     "Item not checked",
+     "needs",
+     "Could not be checked: run again"
+    ]
+   },
+   "question": "WordNet links a synset to a QID. Does that item carry the synset ID (P8814)?"
+  },
+  "s2": {
+   "name": "Wikidata synset links missing in WordNet",
+   "sheet": "Wikidata synsets not in WordNet",
+   "decisions": [
+    "propose to WordNet",
+    "wrong on Wikidata: remove",
+    "decide later"
+   ],
+   "statuses": {
+    "propose": [
+     "WordNet has no QID for this synset",
+     "needs",
+     "Check it, then propose the link to WordNet"
+    ],
+    "conflict": [
+     "WordNet links the synset to another QID",
+     "needs",
+     "Wikidata and WordNet disagree: decide which is right"
+    ],
+    "stale_id": [
+     "Synset ID not in WordNet",
+     "wrong",
+     "Old or mistyped ID: fix it on Wikidata"
+    ]
+   },
+   "question": "A Wikidata item carries a synset ID. Does WordNet link that synset to this QID?"
+  },
+  "s3": {
+   "name": "WordNet synsets on several Wikidata QIDs",
+   "sheet": "Synsets on several QIDs",
+   "decisions": [
+    "keep one",
+    "keep all",
+    "remove all",
+    "move to another QID",
+    "decide later"
+   ],
+   "statuses": {},
+   "question": "One synset ID sits on more than one Wikidata item. Which item, if any, should keep it?"
+  },
+  "s4": {
+   "name": "Wikidata QIDs with several WordNet synsets",
+   "sheet": "QIDs with several synsets",
+   "decisions": [
+    "keep one",
+    "keep all",
+    "remove all",
+    "move to another QID",
+    "decide later"
+   ],
+   "statuses": {
+    "name_matches_none": [
+     "Item name in none of its synsets",
+     "wrong",
+     "Probably all wrong: check first"
+    ],
+    "name_matches_one": [
+     "Item name in one of its synsets",
+     "needs",
+     "Likely keep that one, remove the others"
+    ],
+    "name_matches_several": [
+     "Item name in several of its synsets",
+     "needs",
+     "Real polysemy: decide which one fits the item"
+    ],
+    "stale_id": [
+     "A synset ID is not in WordNet",
+     "wrong",
+     "Old or mistyped ID: remove it on Wikidata"
+    ]
+   },
+   "question": "A Wikidata item carries more than one synset ID. Which one, if any, is right?"
+  },
+  "con": {
+   "name": "Wikidata QIDs whose synset ID and ILI don't match",
+   "sheet": "Synset ID and ILI don't match",
+   "decisions": [
+    "synset ID is wrong",
+    "ILI is wrong",
+    "both fine",
+    "add the missing ID",
+    "decide later"
+   ],
+   "statuses": {
+    "disagree": [
+     "Synset ID and ILI are different concepts",
+     "wrong",
+     "One of the two is wrong: decide which"
+    ],
+    "several_ids": [
+     "Several IDs, the other one missing",
+     "needs",
+     "Decide on the duplicates tab first, then add"
+    ],
+    "id_not_in_cili": [
+     "ID not in CILI's WordNet 3.1 table",
+     "needs",
+     "CILI cannot confirm the pair: check by hand"
+    ],
+    "add_ili": [
+     "Has a synset ID, ILI missing",
+     "wrong",
+     "Add the ILI from CILI's table (ready to send)"
+    ],
+    "add_synset_id": [
+     "Has an ILI, synset ID missing",
+     "wrong",
+     "Add the synset ID from CILI's table (ready to send)"
+    ]
+   },
+   "question": "CILI publishes which ILI belongs to which WordNet 3.1 synset ID. Do the two IDs on the item match, and are both there?"
+  },
+  "i1": {
+   "name": "WordNet ILIs missing on Wikidata",
+   "sheet": "WordNet ILIs not on Wikidata",
+   "decisions": [
+    "add it",
+    "don't add",
+    "decide later"
+   ],
+   "statuses": {
+    "add": [
+     "Item lacks the ILI",
+     "wrong",
+     "Add it (ready to send)"
+    ],
+    "item_has_other_id": [
+     "Item has another ILI",
+     "needs",
+     "Adding would give it two: decide which is right"
+    ],
+    "id_on_other_item": [
+     "ILI already on another item",
+     "needs",
+     "Adding would put it on two items: decide which"
+    ],
+    "ili_not_in_cili": [
+     "ILI not in CILI",
+     "wrong",
+     "Fix the ILI in WordNet"
+    ],
+    "ili_deprecated": [
+     "ILI deprecated in CILI",
+     "wrong",
+     "Use the ILI that replaces it"
+    ],
+    "item_redirect": [
+     "QID in WordNet is a redirect",
+     "wrong",
+     "Fix the QID in WordNet to the target item"
+    ],
+    "item_deleted": [
+     "QID in WordNet is deleted",
+     "wrong",
+     "Fix or drop the QID in WordNet"
+    ],
+    "item_invalid": [
+     "Not a QID",
+     "wrong",
+     "WordNet holds something that is not a QID: fix it"
+    ],
+    "item_unknown": [
+     "Item not checked",
+     "needs",
+     "Could not be checked: run again"
+    ]
+   },
+   "question": "WordNet links a synset to a QID. Does that item carry the synset's ILI (P5063)?"
+  },
+  "i2": {
+   "name": "Wikidata ILIs missing in WordNet or CILI",
+   "sheet": "Wikidata ILIs not in WordNet",
+   "decisions": [
+    "propose to WordNet",
+    "wrong on Wikidata: remove",
+    "decide later"
+   ],
+   "statuses": {
+    "propose": [
+     "WordNet has no QID for this ILI's synset",
+     "needs",
+     "Check it, then propose the link to WordNet"
+    ],
+    "conflict": [
+     "WordNet links the synset to another QID",
+     "needs",
+     "Wikidata and WordNet disagree: decide which is right"
+    ],
+    "no_synset": [
+     "No WordNet synset has this ILI",
+     "needs",
+     "Valid in CILI, unused by WordNet: check the concept"
+    ],
+    "ili_not_in_cili": [
+     "ILI not in CILI",
+     "wrong",
+     "Not a real ILI: fix it on Wikidata"
+    ],
+    "ili_deprecated": [
+     "ILI deprecated in CILI",
+     "wrong",
+     "Replace it with the ILI that supersedes it"
+    ]
+   },
+   "question": "A Wikidata item carries an ILI. Is it valid in CILI, and does WordNet link its synset to this QID?"
+  },
+  "i3": {
+   "name": "ILIs on several Wikidata QIDs",
+   "sheet": "ILIs on several QIDs",
+   "decisions": [
+    "keep one",
+    "keep all",
+    "remove all",
+    "move to another QID",
+    "decide later"
+   ],
+   "statuses": {},
+   "question": "One ILI sits on more than one Wikidata item. Which item, if any, should keep it?"
+  },
+  "i4": {
+   "name": "Wikidata QIDs with several ILIs",
+   "sheet": "QIDs with several ILIs",
+   "decisions": [
+    "keep one",
+    "keep all",
+    "remove all",
+    "move to another QID",
+    "decide later"
+   ],
+   "statuses": {},
+   "question": "A Wikidata item carries more than one ILI. Which one, if any, is right?"
+  },
+  "rel": {
+   "name": "WordNet relations as Wikidata statements (study)",
+   "sheet": "Relations not on Wikidata",
+   "decisions": [
+    "add the statement",
+    "use a different property",
+    "don't add",
+    "decide later"
+   ],
+   "statuses": {},
+   "question": "WordNet relates two synsets that both have a QID, but Wikidata doesn't link the two items. Should it?"
+  }
+ }
+}

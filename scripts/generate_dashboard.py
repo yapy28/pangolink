@@ -411,6 +411,7 @@ def main(run_dir=None):
         "labels": CATEGORY_LABELS,
         "goals": load_goals(OUTPUT_DIR, fix8814 + fix5063),
         "icon": (BASE_DIR / "assets" / "pangolink.svg").read_text(encoding="utf-8"),
+        "review": json.loads((BASE_DIR / "assets" / "review.json").read_text(encoding="utf-8")),
         "tab_icon": (BASE_DIR / "assets" / "pangolink-tab.svg").read_text(encoding="utf-8"),  # solid: readable at 16 px
         "versions": json.loads((OUTPUT_DIR / "sources.json").read_text()) if (OUTPUT_DIR / "sources.json").exists() else {},
         "decided": Counter(r["action"] for r in load_csv(OUTPUT_DIR / "manual_review" / "decisions.csv")
@@ -741,44 +742,9 @@ const synText = sid => { const s = SY[sid] || ['', '']; return sid + ' ' + s[0] 
 const qList = v => (v || '').split('|').filter(Boolean).map(q => wdl(q, esc((IT[q] || [LAB[q] || q])[0] || q)) + ` <span class="id">${esc(q)}</span>`).join('<br>');
 const short = (q, sid) => `${esc((IT[q] || [''])[0] || q)} (${esc(q)})${sid ? ' → ' + esc(((SY[sid] || [''])[0] || sid).split(', ').slice(0, 3).join(', ')) : ''}`;
 
-/* status: [label, marker, what to do]; marker: fine = OK as it is, needs = a person decides, wrong = a fix is needed */
-const ST = {
-  s1: {add:['Item lacks the synset ID','wrong','Add it (ready to send)'],
-       item_has_other_id:['Item has another synset ID','needs','Adding would give it two: decide which is right'],
-       id_on_other_item:['Synset ID already on another item','needs','Adding would put it on two items: decide which'],
-       no_ids:['No WordNet 3.1 ID and no ILI','needs','Nothing Wikidata can hold yet: propose a new ILI to CILI'],
-       no_wn31_id:['No WordNet 3.1 ID','fine','Only the ILI can be added (see ILI tabs)'],
-       item_redirect:['QID in WordNet is a redirect','wrong','Fix the QID in WordNet to the target item'],
-       item_deleted:['QID in WordNet is deleted','wrong','Fix or drop the QID in WordNet'],
-       item_invalid:['Not a QID','wrong','WordNet holds something that is not a QID: fix it'],
-       item_unknown:['Item not checked','needs','Could not be checked: run again']},
-  i1: {add:['Item lacks the ILI','wrong','Add it (ready to send)'],
-       item_has_other_id:['Item has another ILI','needs','Adding would give it two: decide which is right'],
-       id_on_other_item:['ILI already on another item','needs','Adding would put it on two items: decide which'],
-       ili_not_in_cili:['ILI not in CILI','wrong','Fix the ILI in WordNet'],
-       ili_deprecated:['ILI deprecated in CILI','wrong','Use the ILI that replaces it'],
-       item_redirect:['QID in WordNet is a redirect','wrong','Fix the QID in WordNet to the target item'],
-       item_deleted:['QID in WordNet is deleted','wrong','Fix or drop the QID in WordNet'],
-       item_invalid:['Not a QID','wrong','WordNet holds something that is not a QID: fix it'],
-       item_unknown:['Item not checked','needs','Could not be checked: run again']},
-  s2: {propose:['WordNet has no QID for this synset','needs','Check it, then propose the link to WordNet'],
-       conflict:['WordNet links the synset to another QID','needs','Wikidata and WordNet disagree: decide which is right'],
-       stale_id:['Synset ID not in WordNet','wrong','Old or mistyped ID: fix it on Wikidata']},
-  i2: {propose:['WordNet has no QID for this ILI\'s synset','needs','Check it, then propose the link to WordNet'],
-       conflict:['WordNet links the synset to another QID','needs','Wikidata and WordNet disagree: decide which is right'],
-       no_synset:['No WordNet synset has this ILI','needs','Valid in CILI, unused by WordNet: check the concept'],
-       ili_not_in_cili:['ILI not in CILI','wrong','Not a real ILI: fix it on Wikidata'],
-       ili_deprecated:['ILI deprecated in CILI','wrong','Replace it with the ILI that supersedes it']},
-  s4: {name_matches_none:['Item name in none of its synsets','wrong','Probably all wrong: check first'],
-       name_matches_one:['Item name in one of its synsets','needs','Likely keep that one, remove the others'],
-       name_matches_several:['Item name in several of its synsets','needs','Real polysemy: decide which one fits the item'],
-       stale_id:['A synset ID is not in WordNet','wrong','Old or mistyped ID: remove it on Wikidata']},
-  con:{disagree:['Synset ID and ILI are different concepts','wrong','One of the two is wrong: decide which'],
-       several_ids:['Several IDs, the other one missing','needs','Decide on the duplicates tab first, then add'],
-       id_not_in_cili:['ID not in CILI\'s WordNet 3.1 table','needs','CILI cannot confirm the pair: check by hand'],
-       add_ili:['Has a synset ID, ILI missing','wrong','Add the ILI from CILI\'s table (ready to send)'],
-       add_synset_id:['Has an ILI, synset ID missing','wrong','Add the synset ID from CILI\'s table (ready to send)']},
-};
+/* statuses and names per tab come from assets/review.json (shared with the review workbook and app) */
+const REVIEW = D.review.tabs;
+const ST = Object.fromEntries(Object.entries(REVIEW).map(([k, v]) => [k, v.statuses]));
 const MARK = {good:['✓ Good','valid'], fine:['✓ Fine as it is','valid'], needs:['⚠ Needs a decision','unresolved'], wrong:['✗ Wrong','remove']};
 const stPill = (tab, st) => { const s = ST[tab][st] || [st, 'needs']; return `<span class="pill ${MARK[s[1]][1]}">${esc(s[0])}</span>`; };
 const stFilter = tab => ({k:'st', label:'Status: any', opts:() => Object.entries(ST[tab]).filter(([k]) => G[tab].some(r => r.st === k)).map(([k, v]) => [k, v[0]]), get:r => r.st});
@@ -834,16 +800,16 @@ const s3rows = D.p8814, i3rows = D.p5063.filter(r => (r.vt || '').includes('uniq
 const tabs = [
   {id:'overview', label:'Overview'},
   ...(G ? [
-  {id:'s1', label:'WordNet synset links missing on Wikidata', n:G.s1.length, grp:'WordNet synset IDs · P8814'},
-  {id:'s2', label:'Wikidata synset links missing in WordNet', n:G.s2.length},
-  {id:'s3', label:'WordNet synsets on several Wikidata QIDs', n:groupsOf(s3rows, r => r.sid)},
-  {id:'s4', label:'Wikidata QIDs with several WordNet synsets', n:G.s4.length},
-  {id:'con', label:'Wikidata QIDs whose synset ID and ILI don\'t match', n:G.con.length, grp:'Synset ID + ILI together'},
-  {id:'i1', label:'WordNet ILIs missing on Wikidata', n:G.i1.length, grp:'Interlingual Index IDs (ILIs) · P5063'},
-  {id:'i2', label:'Wikidata ILIs missing in WordNet or CILI', n:G.i2.length},
-  {id:'i3', label:'ILIs on several Wikidata QIDs', n:groupsOf(i3rows, r => r.ili)},
-  {id:'i4', label:'Wikidata QIDs with several ILIs', n:groupsOf(i4rows, r => r.q)},
-  {id:'rel', label:'WordNet relations as Wikidata statements (study)', n:D.relations ? D.relations.pairs.length : undefined, grp:'More'},
+  {id:'s1', label:REVIEW.s1.name, n:G.s1.length, grp:'WordNet synset IDs · P8814'},
+  {id:'s2', label:REVIEW.s2.name, n:G.s2.length},
+  {id:'s3', label:REVIEW.s3.name, n:groupsOf(s3rows, r => r.sid)},
+  {id:'s4', label:REVIEW.s4.name, n:G.s4.length},
+  {id:'con', label:REVIEW.con.name, n:G.con.length, grp:'Synset ID + ILI together'},
+  {id:'i1', label:REVIEW.i1.name, n:G.i1.length, grp:'Interlingual Index IDs (ILIs) · P5063'},
+  {id:'i2', label:REVIEW.i2.name, n:G.i2.length},
+  {id:'i3', label:REVIEW.i3.name, n:groupsOf(i3rows, r => r.ili)},
+  {id:'i4', label:REVIEW.i4.name, n:groupsOf(i4rows, r => r.q)},
+  {id:'rel', label:REVIEW.rel.name, n:D.relations ? D.relations.pairs.length : undefined, grp:'More'},
   {id:'out', label:'Downloads', n:G.outputs.length}] : []),
   {id:'res', label:'Resources'},
   {id:'tech', label:'Technical details'},

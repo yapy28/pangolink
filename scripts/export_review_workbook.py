@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""
+PangoLink review workbook: every review list of the dashboard in one .xlsx, one sheet tab per list,
+for a first look in Google Sheets (File -> Import -> Upload, as a NEW spreadsheet).
+
+Tab names, statuses and the draft decisions come from assets/review.json, the same file the
+dashboard (and later the review app) reads. Rows needing a decision come first. Only the yellow
+columns (Decision, Target, Note) are for reviewers. Decisions already taken in the current review
+sheet are prefilled on the "Synsets on several QIDs" / "ILIs on several QIDs" tabs.
+
+This workbook is not imported anywhere yet: it is for agreeing what the review looks like.
+
+Usage:
+    python scripts/export_review_workbook.py [data/output/<run>]
+Writes data/output/<run>/pangolink_review.xlsx
+"""
+import csv
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.comments import Comment
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from export_review_sheet import build_groups, freeze_zip_dates  # noqa: E402
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+REVIEW = json.loads((BASE_DIR / "assets" / "review.json").read_text(encoding="utf-8"))["tabs"]
+MARK = {"needs": "⚠ Needs a decision", "wrong": "✗ Wrong", "fine": "✓ Fine as it is", "decided": "✓ Decided by a reviewer"}
+ORDER = {"needs": 0, "wrong": 1, "fine": 2, "decided": 3}
+SRC = {"OEWN": "Open English WordNet", "OENN": "Open English Namenet"}
+YELLOW, HEAD = PatternFill("solid", fgColor="FFF2CC"), PatternFill("solid", fgColor="DDEBF7")
+csv.field_size_limit(10_000_000)
+
+
+def rows(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def qid(q):
+    """A clickable QID (several QIDs separated by | stay plain text)."""
+    if q and q.startswith("Q") and q[1:].isdigit():
+        return f'=HYPERLINK("https://www.wikidata.org/wiki/{q}","{q}")'
+    return q.replace("|", ", ") if q else ""
+
+
+def status(tab, st):
+    label, marker, action = REVIEW[tab]["statuses"].get(st, [st, "needs", ""])
+    return marker, label, action
+
+
+def sheet(wb, tab, columns, data):
+    """columns: [(header, width, note)]; data: [(marker, [values...], prefill)] sorted needs -> wrong -> fine."""
+    t = REVIEW[tab]
+    ws = wb.create_sheet(t["sheet"])
+    head = ["Marker", "Status", "What to do"] + [c[0] for c in columns] + ["Decision", "Target", "Note"]
+    widths = [20, 34, 40] + [c[1] for c in columns] + [24, 14, 40]
+    ws.append(head)
+    for marker, values, prefill in sorted(data, key=lambda d: ORDER[d[0]]):
+        ws.append([MARK[marker]] + values + list(prefill or ("", "", "")))
+    notes = {"Decision": "Pick one: " + " · ".join(t["decisions"]),
+             "Target": "For keep one: which QID or ID stays. For move to another QID: the QID it moves to.",
+             "Note": "Why you decided this."}
+    notes.update({c[0]: c[2] for c in columns if c[2]})
+    for i, name in enumerate(head, start=1):
+        cell = ws.cell(row=1, column=i)
+        cell.font = Font(bold=True)
+        cell.fill = YELLOW if name in ("Decision", "Target", "Note") else HEAD
+        if name in notes:
+            cell.comment = Comment(notes[name], "PangoLink")
+        ws.column_dimensions[get_column_letter(i)].width = widths[i - 1]
+    for col in range(len(head) - 2, len(head) + 1):
+        for r in range(2, ws.max_row + 1):
+            ws.cell(row=r, column=col).fill = YELLOW
+    dv = DataValidation(type="list", formula1='"' + ",".join(t["decisions"]) + '"', allow_blank=True)
+    ws.add_data_validation(dv)
+    dv.add(f"{get_column_letter(len(head) - 2)}2:{get_column_letter(len(head) - 2)}{max(ws.max_row, 2)}")
+    ws.freeze_panes = "D2"
+    ws.auto_filter.ref = ws.dimensions
+    return len(data), sum(1 for d in data if d[0] == "needs")
+
+
+def build(run_dir):
+    g = run_dir / "goals"
+    wb = Workbook()
+    readme = wb.active
+    readme.title = "Read me"
+    counts = {}
+
+    def links(tab, fname, ili):
+        data = []
+        for r in rows(g / fname):
+            m, label, action = status(tab, r["status"])
+            data.append((m, [label, action, r["synset_id"]] + ([r["ili"]] if ili else []) +
+                         [r["members"], r["definition"], SRC.get(r["source"], r["source"]), qid(r["qid"]), r["label"],
+                          r["description"], r["wd_ids"].replace("|", ", "), r["other_items"].replace("|", ", ")], None))
+        cols = [("Synset ID", 13, ""), *([("ILI", 10, "")] if ili else []), ("Words", 28, ""), ("Definition", 45, ""),
+                ("From", 20, ""), ("QID", 12, "The item WordNet links the synset to"), ("Label", 22, ""),
+                ("Description", 30, ""), ("Item already has", 16, ""), ("Already on", 18, "Other items carrying the ID")]
+        counts[tab] = sheet(wb, tab, cols, data)
+
+    def missing_in_wordnet(tab, fname, ili):
+        data = []
+        for r in rows(g / fname):
+            m, label, action = status(tab, r["status"])
+            data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"]] + ([r["ili"]] if ili else []) +
+                         [r["synset_id"], r["members"], r["definition"], qid(r["repo_qids"])], None))
+        cols = [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""), *([("ILI on the item", 12, "")] if ili else []),
+                ("Synset ID", 13, ""), ("Words", 28, ""), ("Definition", 45, ""), ("WordNet links it to", 14, "")]
+        counts[tab] = sheet(wb, tab, cols, data)
+
+    def duplicates(tab, prop):
+        data = []
+        for x in build_groups(run_dir):
+            if x["prop"] != prop:
+                continue
+            decided = x["action"] in ("keep one", "keep all", "remove all")
+            m = "needs" if x["weak"] or x["action"] == "decide later" else ("decided" if decided else "wrong")
+            label = "Decided by a reviewer" if decided else ("Weak proposal" if x["weak"] else "Proposal")
+            data.append((m, [label, x["reason"], x["value"], x["mem"], x["sdef"], x["items"], x["source"]],
+                         (x["action"], x["keep_qid"] if x["action"] == "keep one" else "", x["note"])))
+        cols = [("Synset ID" if prop == "P8814" else "ILI", 13, ""), ("Words", 28, ""), ("Definition", 45, ""),
+                ("Wikidata items", 60, "Every item carrying the ID; KEEP / REMOVE is the current proposal"),
+                ("WordNet says", 20, "The QID WordNet itself links")]
+        counts[tab] = sheet(wb, tab, cols, data)
+
+    def several_synsets():
+        by = defaultdict(list)
+        for r in rows(g / "s4_one_item_many_synsets.csv"):
+            by[r["qid"]].append(r)
+        data = []
+        for q, rs in by.items():
+            m, label, action = status("s4", rs[0]["status"])
+            ids = "\n".join(f'{r["synset_id"]}  {r["members"]}{"  [suggest " + r["suggest"] + "]" if r["suggest"] else ""}'
+                            f'{"  [also on another QID]" if r["also_in_s3"] else ""}' for r in rs)
+            data.append((m, [label, action, qid(q), rs[0]["label"], rs[0]["description"], len(rs), ids], None))
+        counts["s4"] = sheet(wb, "s4", [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""),
+                                        ("IDs", 6, ""), ("Its synset IDs", 70, "")], data)
+
+    def several_ilis():
+        by = defaultdict(dict)
+        for r in rows(run_dir / "p5063_violations_final.csv"):
+            if r["violation_type"] == "single_value":
+                by[r["qid"]][r["ili"]] = r
+        data = [("needs", ["Item has several ILIs", "Decide which ILI fits the item", qid(q), next(iter(v.values()))["wikidata_label"],
+                           next(iter(v.values()))["wikidata_description"], len(v),
+                           "\n".join(f'{i}  {r["synset_members"]}' for i, r in v.items())], None) for q, v in by.items()]
+        counts["i4"] = sheet(wb, "i4", [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""), ("ILIs", 6, ""),
+                                        ("Its ILIs", 70, "")], data)
+
+    def consistency():
+        data = []
+        for r in rows(g / "consistency.csv"):
+            m, label, action = status("con", r["status"])
+            data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"], r["p8814"].replace("|", ", "),
+                             r["p5063"].replace("|", ", "), r["cili_ili_for_p8814"].replace("|", ", "),
+                             r["cili_synset_for_p5063"].replace("|", ", ")], None))
+        counts["con"] = sheet(wb, "con", [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""),
+                                          ("Synset ID on item", 14, ""), ("ILI on item", 12, ""),
+                                          ("CILI: ILI for that synset ID", 16, ""), ("CILI: synset ID for that ILI", 16, "")], data)
+
+    def relations():
+        rdir = run_dir / "relations"
+        if not (rdir / "summary.json").exists():
+            return
+        summary = json.loads((rdir / "summary.json").read_text(encoding="utf-8"))
+        linked = {(l["from_qid"], l["to_qid"]) for l in rows(rdir / "wikidata_links.csv")}
+        names = {"instance_hypernym": "is an instance of", "hypernym": "is a kind of", "mero_part": "has as a part",
+                 "mero_member": "has as a member", "mero_substance": "is made of"}
+        top = {rel: ", ".join(f'{summary["labels"].get(k.split()[0], k)} ({k.split()[0]})' for k, _ in x["top"][:2])
+               for rel, x in summary["relations"].items()}
+        data = [("needs", ["Not linked on Wikidata", "Decide whether Wikidata should state it", names[p["relation"]],
+                           qid(p["from_qid"]), p["from_words"].split("|")[0], qid(p["to_qid"]), p["to_words"].split("|")[0],
+                           top[p["relation"]]], None)
+                for p in rows(rdir / "pairs.csv") if (p["from_qid"], p["to_qid"]) not in linked]
+        counts["rel"] = sheet(wb, "rel", [("WordNet relation", 18, ""), ("A", 12, ""), ("A is", 24, ""), ("B", 12, ""),
+                                          ("B is", 24, ""), ("Wikidata usually links such pairs with", 40,
+                                                            "The most common properties for already-linked pairs of this relation")], data)
+
+    links("s1", "s1_missing_on_wikidata.csv", ili=False)
+    missing_in_wordnet("s2", "s2_missing_in_repos.csv", ili=False)
+    duplicates("s3", "P8814")
+    several_synsets()
+    consistency()
+    links("i1", "i1_missing_on_wikidata.csv", ili=True)
+    missing_in_wordnet("i2", "i2_missing_in_repos.csv", ili=True)
+    duplicates("i3", "P5063")
+    several_ilis()
+    relations()
+
+    readme.append(["PangoLink review workbook", "Every review list of the dashboard (https://yapy28.github.io/pangolink/), one tab each."])
+    readme.append(["How to use", "Only the yellow columns are for you: Decision (dropdown), Target, Note. Rows needing a decision come first. "
+                   "This is a first look: the decisions per tab are a draft, and nothing here is imported yet."])
+    readme.append([])
+    readme.append(["Tab", "What it asks", "Decisions", "Rows", "Need a decision"])
+    for tab, (n, needs) in counts.items():
+        t = REVIEW[tab]
+        readme.append([t["sheet"], t["question"], " · ".join(t["decisions"]), n, needs])
+    readme.column_dimensions["A"].width = 32
+    readme.column_dimensions["B"].width = 80
+    readme.column_dimensions["C"].width = 60
+    for row in readme.iter_rows():
+        for c in row:
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+    for c in readme[1] + readme[4]:
+        c.font = Font(bold=True)
+
+    out = run_dir / "pangolink_review.xlsx"
+    wb.save(out)
+    freeze_zip_dates(out)
+    print(f"Saved {out}")
+    for tab, (n, needs) in counts.items():
+        print(f"  {REVIEW[tab]['sheet']:32} {n:>7,} rows, {needs:>6,} need a decision")
+
+
+if __name__ == "__main__":
+    run = Path(sys.argv[1]) if len(sys.argv) > 1 else sorted(
+        p for p in (BASE_DIR / "data" / "output").glob("*") if (p / "goals").exists())[-1]
+    build(run)

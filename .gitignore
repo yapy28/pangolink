@@ -456,6 +456,8 @@ data/output/*/all_synsets.csv
 data/output/*/wikidata_wordnet_links.csv
 data/output/*/goals/cili.csv
 data/output/*/goals/item_status.csv
+# Review workbook for a first look in Google Sheets: generated, uploaded by hand
+data/output/*/pangolink_review.xlsx
 .venv/
 
 # Review app (toolforge/): local database and secrets
