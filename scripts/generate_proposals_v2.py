@@ -565,14 +565,26 @@ def main(run_dir=None):
             f.write("# Adds for 'move to another QID' decisions: the value is removed from every item\n")
             f.write("# in its duplicate group and added to the reviewer's target item.\n")
             f.write(f'# Stated in: Open English WordNet ({OEWN_ITEM}). Nothing here has been sent.\n')
-            f.write("# A WARNING comment means the target already carries another ID of the same\n")
-            f.write("# property: adding would give it two, so decide before running that line.\n\n")
+            f.write("# Targets that already carry an ID of the same property are listed in\n")
+            f.write("# move_warnings.txt, which only a refresh with the Wikidata dump can write.\n\n")
             for target, prop, value in moves:
-                warn = conflicts.get((target, prop))
-                if warn:
-                    f.write(f'# {target} already carries {warn}\n')
                 f.write(f'{target}|{prop}|"{value}"|S248|{OEWN_ITEM}\n')
         print(f"  ✓ {len(moves)} moved values -> {moves_file.name}")
+        # Kept out of moves.txt on purpose: CI regenerates without the dump, so a warning
+        # written there would be stripped on every run and re-added locally (commit churn).
+        if conflicts:
+            warn_file = QUICKSTATEMENTS_DIR / "move_warnings.txt"
+            with open(warn_file, 'w') as f:
+                f.write("# Move targets that already carry an ID of the same property: adding the\n")
+                f.write("# moved value would give the item two. Decide before running that move.\n\n")
+                for (target, prop), others in conflicts.items():
+                    f.write(f"{target} ({prop}) already has {others}\n")
+            print("  ! move target(s) that already carry an ID of the same property -> " + warn_file.name)
+            for (target, prop), others in conflicts.items():
+                print(f"      {target} ({prop}) already has {others}")
+        elif (OUTPUT_DIR / "wikidata_wordnet_links.csv").exists():
+            (QUICKSTATEMENTS_DIR / "move_warnings.txt").write_text(
+                "# No move target carries another ID of the same property.\n")
         if conflicts:
             print("  ! move target(s) that already carry an ID of the same property:")
             for (target, prop), others in conflicts.items():
