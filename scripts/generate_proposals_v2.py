@@ -475,6 +475,31 @@ NEXT STEPS:
     return report
 
 
+def move_target_conflicts(moves, run_dir):
+    """{(target, prop): "other values"} for move targets that already carry a value of the property.
+
+    A move puts the value on the reviewer's target item; if that item already carries another
+    synset ID / ILI, the move gives it two. Reads wikidata_wordnet_links.csv (the dump of items
+    carrying either ID), which only a local refresh writes -- without it the check is skipped
+    rather than guessed, so a CI regeneration stays silent instead of claiming all is well.
+    """
+    path = Path(run_dir) / "wikidata_wordnet_links.csv"
+    if not path.exists():
+        return {}
+    carried = {}
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            for prop, col in (("P8814", "ssid"), ("P5063", "ili")):
+                if r.get(col):
+                    carried.setdefault((r["qid"], prop), set()).add(r[col])
+    out = {}
+    for target, prop, value in moves:
+        others = sorted(v for v in carried.get((target, prop), set()) if v != value)
+        if others:
+            out[(target, prop)] = ", ".join(others)
+    return out
+
+
 def main(run_dir=None):
     global OUTPUT_DIR, QUICKSTATEMENTS_DIR, MANUAL_REVIEW_DIR
     if run_dir:
@@ -506,13 +531,23 @@ def main(run_dir=None):
     write_keep_log(keep_log)
     if moves:  # the value leaves every item in its group and lands on the reviewer's target
         moves_file = QUICKSTATEMENTS_DIR / "moves.txt"
+        conflicts = move_target_conflicts(moves, OUTPUT_DIR)
         with open(moves_file, 'w') as f:
             f.write("# Adds for 'move to another QID' decisions: the value is removed from every item\n")
             f.write("# in its duplicate group and added to the reviewer's target item.\n")
-            f.write(f'# Stated in: Open English WordNet ({OEWN_ITEM}). Nothing here has been sent.\n\n')
+            f.write(f'# Stated in: Open English WordNet ({OEWN_ITEM}). Nothing here has been sent.\n')
+            f.write("# A WARNING comment means the target already carries another ID of the same\n")
+            f.write("# property: adding would give it two, so decide before running that line.\n\n")
             for target, prop, value in moves:
+                warn = conflicts.get((target, prop))
+                if warn:
+                    f.write(f'# {target} already carries {warn}\n')
                 f.write(f'{target}|{prop}|"{value}"|S248|{OEWN_ITEM}\n')
         print(f"  ✓ {len(moves)} moved values -> {moves_file.name}")
+        if conflicts:
+            print("  ! move target(s) that already carry an ID of the same property:")
+            for (target, prop), others in conflicts.items():
+                print(f"      {target} ({prop}) already has {others}")
     print("\n" + generate_summary(p8814_stats, p5063_stats))
     print("Keep decisions by reason:", dict(Counter((k['prop'], k['reason']) for k in keep_log)))
     
