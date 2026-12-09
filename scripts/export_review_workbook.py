@@ -125,15 +125,20 @@ def build(run_dir):
         counts[tab] = sheet(wb, tab, cols, data)
 
     def missing_in_wordnet(tab, fname, ili):
-        data = []
+        exact_first, rest = [], []
         for r in rows(g / fname):
             m, label, action = status(tab, r["status"])
-            data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"]] + ([ilink(r["ili"])] if ili else []) +
-                         [slink(r["synset_id"]), r["members"], r["definition"], qid(r["repo_qids"])],
-                         tdec[tab].get((r["qid"], r["synset_id"] if tab == "s2" else r["ili"]))))
+            words = [w.strip().lower() for w in r["members"].split(",") if w.strip()]
+            exact = r["label"].strip().lower() in words
+            row = (m, [label, action, qid(r["qid"]), r["label"], r["description"]] + ([ilink(r["ili"])] if ili else []) +
+                   [slink(r["synset_id"]), r["members"], "yes" if exact else "", r["definition"], qid(r["repo_qids"])],
+                   tdec[tab].get((r["qid"], r["synset_id"] if tab == "s2" else r["ili"])))
+            (exact_first if exact else rest).append(row)
         cols = [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""), *([("ILI on the item", 12, "")] if ili else []),
-                ("Synset ID", 13, ""), ("Words", 28, ""), ("Definition", 45, ""), ("WordNet links it to", 14, "")]
-        counts[tab] = sheet(wb, tab, cols, data)
+                ("Synset ID", 13, ""), ("Words", 28, ""),
+                ("Label in words", 10, "The item's label is one of the synset's words: the strongest signal, exact matches first"),
+                ("Definition", 45, ""), ("WordNet links it to", 14, "")]
+        counts[tab] = sheet(wb, tab, cols, exact_first + rest)  # stable sort keeps this order within a marker
 
     def duplicates(tab, prop):
         data = []
