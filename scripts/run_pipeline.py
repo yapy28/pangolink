@@ -7,6 +7,7 @@ Stages (in order):
   classify   real error vs valid duplicate                                  categorize_all_final.py
   crosscheck what the source repo says per group                     crosscheck_sources.py (needs the local repos; off by default)
   proposals  keep / remove per group; human decisions win                   generate_proposals_v2.py
+  tabqs      QuickStatements from the per-tab decisions (adds/removals)     export_tab_quickstatements.py
   dashboard  index.html (repo root, always the latest run)                  generate_dashboard.py
   sheet      data/output/<run>/review_sheet.xlsx for Google Sheets          export_review_sheet.py
   test       consistency tests
@@ -34,6 +35,7 @@ STAGES = {
     "classify": (lambda d: [PY, "scripts/categorize_all_final.py", d], True),
     "crosscheck": (lambda d: [PY, "scripts/crosscheck_sources.py", "--run-dir", d], False),
     "proposals": (lambda d: [PY, "scripts/generate_proposals_v2.py", d], True),
+    "tabqs": (lambda d: [PY, "scripts/export_tab_quickstatements.py", d], True),
     "dashboard": (lambda d: [PY, "scripts/generate_dashboard.py", d], True),
     "sheet": (lambda d: [PY, "scripts/export_review_sheet.py", d], True),
     "test": (lambda d: [PY, "-m", "unittest", "discover", "-s", "tests", "-t", "."], True),

@@ -1,0 +1,14 @@
+# QuickStatements from the per-tab reviewer decisions
+# Format: -QID|PROP|"value"  remove that statement;
+#         QID|PROP|"value"|S248|Q142136596  add it, stated in Open English WordNet
+# Removals come first so a swap runs in one batch. 'propose to wordnet' is a
+# WordNet-side change (the wikidata: line), not a Wikidata edit, and is not here.
+# Nothing here has been sent.
+
+-Q1024025|P8814|"11854218-n"
+-Q146|P5063|"i46593"
+-Q179684|P5063|"i42178"
+-Q47131|P5063|"i59231"
+
+Q1024025|P5063|"i99470"|S248|Q142136596
+Q1024025|P8814|"11854046-n"|S248|Q142136596

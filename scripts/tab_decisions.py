@@ -17,8 +17,9 @@ A tab whose file is absent has no decisions; a present-but-empty file clears the
 
 What the decisions do today: every decision marks its row "Decided by a reviewer" on the
 dashboard; "don't add" (s1/i1) and "both fine" (con) additionally remove the row's prepared
-QuickStatements add. Nothing else acts on them yet (removals / WordNet proposals /
-relation statements are future work).
+QuickStatements add; "add it" (s1/i1) and "wrong on wikidata: remove" (s2/i2) become
+QuickStatements in export_tab_quickstatements.py. WordNet proposals (the synset's
+wikidata: line) and relation statements are still future work.
 """
 import csv
 from pathlib import Path

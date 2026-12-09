@@ -58,7 +58,8 @@ pangolink/
         │   ├── proposal_summary_v2.txt             # Summary of all proposed fixes
         │   └── quickstatements/                    # QuickStatements for applying fixes
         │       ├── p5063_fixes_quickstatements.txt
-        │       └── p8814_fixes_quickstatements.txt
+        │       ├── p8814_fixes_quickstatements.txt
+        │       └── tab_decisions_quickstatements.txt  # adds/removals from the per-tab decisions
         └── comparison_table.csv               # Main comparison table with 22,670 candidate pairs and match signals
 ```
 

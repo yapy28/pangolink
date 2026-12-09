@@ -74,9 +74,24 @@ def load_fixes(path):
             if not line.startswith("-Q"):
                 continue
             parts = line.split("|")
-            fixes.append({"remove": parts[0][1:], "prop": parts[1], "value": parts[2],
+            fixes.append({"remove": parts[0][1:], "prop": parts[1], "value": parts[2].strip('"'),
                           "keep": parts[4] if len(parts) > 4 else ""})
     return fixes
+
+
+def tab_quickstatements_counts(run_dir):
+    """{'removals': n, 'adds': n} from quickstatements/tab_decisions_quickstatements.txt."""
+    path = Path(run_dir) / "quickstatements" / "tab_decisions_quickstatements.txt"
+    counts = {"removals": 0, "adds": 0}
+    if path.exists():
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("-Q"):
+                    counts["removals"] += 1
+                elif line.startswith("Q"):
+                    counts["adds"] += 1
+    return counts
 
 
 def load_mappings():
@@ -413,6 +428,7 @@ def main(run_dir=None):
         ("quickstatements/p8814_fixes_quickstatements.txt", "P8814 removals (original format, see Fixes tab)"),
         ("quickstatements/p5063_fixes_quickstatements.txt", "P5063 removals (original format, see Fixes tab)"),
         ("quickstatements/moves.txt", "Adds for 'move to another QID' decisions: the value moves to the reviewer's target item"),
+        ("quickstatements/tab_decisions_quickstatements.txt", "Adds and removals for the per-tab decisions (s1/i1 'add it', s2/i2 'wrong on wikidata: remove')"),
         ("source_crosscheck.csv", "What the source repo says for every duplicate group"),
         ("keep_decisions.csv", "Which QID is kept per group, and why (source / members / similarity / tie / fallback)"),
         ("manual_review/decisions.csv", "Human decisions per duplicate group (keep one / keep all / remove all / decide later); generate_proposals_v2.py consumes them"),
@@ -447,6 +463,7 @@ def main(run_dir=None):
         "decided": Counter(r["action"] for r in load_csv(OUTPUT_DIR / "manual_review" / "decisions.csv")
                            if r.get("action")) if (OUTPUT_DIR / "manual_review" / "decisions.csv").exists() else {},
         "vetoes": {t: sorted(v) for t, v in tab_decisions.VETOES.items()},
+        "tabqs": tab_quickstatements_counts(OUTPUT_DIR),
         "stats": {"p8814": s8814, "p5063": s5063, "p5063_raw": len(p5063_raw), "review_rows": review_rows,
                   "manual_extra": manual_extra, "data_date": data_date,
                   "run_rel": OUTPUT_DIR.resolve().relative_to(BASE_DIR).as_posix(),
@@ -934,7 +951,7 @@ function overview(el) {
   const dash = '<td class="num muted">–</td>', num = v => `<td class="num">${fmt(v)}</td>`;
   const rows = [
     [`Links WordNet has that Wikidata is missing`, unit('s1', G.s1.length, 'links'), unit('i1', G.i1.length, 'links'), num(waitingN('s1') + waitingN('i1')), num(decidedN('s1') + decidedN('i1')), num(n('s1', ['add']) + n('i1', ['add']) - vetoedN('s1', ['add']) - vetoedN('i1', ['add']))],
-    [`Links Wikidata has that WordNet is missing`, unit('s2', G.s2.length, 'links'), unit('i2', G.i2.length, 'links'), num(waitingN('s2') + waitingN('i2')), num(decidedN('s2') + decidedN('i2')), dash],
+    [`Links Wikidata has that WordNet is missing`, unit('s2', G.s2.length, 'links'), unit('i2', G.i2.length, 'links'), num(waitingN('s2') + waitingN('i2')), num(decidedN('s2') + decidedN('i2')), num((D.tabqs || {}).removals || 0)],
     [`One WordNet ID on several Wikidata items`, unit('s3', groupsOf(s3rows, r => r.sid), 'synsets'), unit('i3', groupsOf(i3rows, r => r.ili), 'ILIs'), num(new Set(reviewRows.map(r => r.prop + (r.prop === 'P5063' ? r.ili : r.sid))).size), num(dec), num(fixesN + movesN)],
     [`Several WordNet IDs on one Wikidata item`, unit('s4', G.s4.length, 'items'), unit('i4', groupsOf(i4rows, r => r.q), 'items'), num(waitingN('s4') + i4waiting), num(decidedN('s4') + i4decided), dash],
     [`Wikidata items whose synset ID and ILI don't match`, `<td class="num" colspan="2"><a href="#con" data-show="con">${fmt(G.con.length)}</a> <span class="muted">items, out of ${fmt(GS.sources.wikidata_items)} that carry either ID</span></td>`, num(waitingN('con')), num(decidedN('con')), num(n('consistency', ['add_ili','add_synset_id']) - vetoedN('con', ['add_ili','add_synset_id']))],
