@@ -7,7 +7,7 @@ overview card and drop vetoed rows from the prepared QuickStatements; export_rev
 prefills the workbook's yellow columns from them.
 
 One CSV per tab in <run>/manual_review/, keyed like the tab's rows:
-    s1, i1: source,synset_id,action,target,note        one row per WordNet link
+    s1, i1: synset_id,action,target,note                  one row per WordNet link
     s2:     qid,synset_id,action,target,note            one row per Wikidata statement
     i2:     qid,ili,action,target,note
     s4, i4, con: qid,action,target,note                one row per item
@@ -26,8 +26,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 TABS = {  # tab -> key columns of its decision file
-    "s1": ("source", "synset_id"),
-    "i1": ("source", "synset_id"),
+    "s1": ("synset_id",),
+    "i1": ("synset_id",),
     "s2": ("qid", "synset_id"),
     "i2": ("qid", "ili"),
     "s4": ("qid",),
@@ -64,7 +64,7 @@ def known_keys(run_dir):
     run_dir, g = Path(run_dir), Path(run_dir) / "goals"
     keys = {tab: set() for tab in TABS}
     for tab, fname in (("s1", "s1_missing_on_wikidata.csv"), ("i1", "i1_missing_on_wikidata.csv")):
-        keys[tab] = {(r["source"], r["synset_id"]) for r in rows(g / fname)}
+        keys[tab] = {(r["synset_id"],) for r in rows(g / fname)}
     keys["s2"] = {(r["qid"], r["synset_id"]) for r in rows(g / "s2_missing_in_repos.csv")}
     keys["i2"] = {(r["qid"], r["ili"]) for r in rows(g / "i2_missing_in_repos.csv")}
     keys["s4"] = {(r["qid"],) for r in rows(g / "s4_one_item_many_synsets.csv")}

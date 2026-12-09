@@ -1,0 +1,10 @@
+# Adds for 'move to another QID' decisions: the value is removed from every item
+# in its duplicate group and added to the reviewer's target item.
+# Stated in: Open English WordNet (Q142136596). Nothing here has been sent.
+
+Q2252077|P8814|"00123481-n"|S248|Q142136596
+Q240126|P8814|"01224966-n"|S248|Q142136596
+Q272188|P8814|"01450932-n"|S248|Q142136596
+Q8021345|P8814|"01623768-n"|S248|Q142136596
+Q3116510|P8814|"01642406-n"|S248|Q142136596
+Q2216236|P8814|"01794799-n"|S248|Q142136596

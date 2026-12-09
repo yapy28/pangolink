@@ -1,0 +1,54 @@
+{
+ "sources": {
+  "cili": "a895d7e 2026-08-17",
+  "cili_concepts": 117659,
+  "wikidata_items": 39017,
+  "synsets": 274522
+ },
+ "s1": {
+  "id_on_other_item": 617,
+  "add": 5053,
+  "no_ids": 140,
+  "item_has_other_id": 1488,
+  "item_redirect": 18
+ },
+ "i1": {
+  "item_has_other_id": 163,
+  "add": 7369,
+  "id_on_other_item": 177,
+  "item_redirect": 18
+ },
+ "s2": {
+  "propose": 16427,
+  "conflict": 922,
+  "stale_id": 52
+ },
+ "i2": {
+  "propose": 782,
+  "conflict": 44,
+  "no_synset": 16
+ },
+ "s4": {
+  "name_matches_one": 428,
+  "name_matches_several": 774,
+  "name_matches_none": 420,
+  "stale_id": 11
+ },
+ "consistency": {
+  "agree": 15286,
+  "disagree": 396,
+  "add_synset_id": 4047,
+  "id_not_in_cili": 34,
+  "add_ili": 17774,
+  "several_ids": 1480
+ },
+ "agreed": 14633,
+ "links": 26776,
+ "good_example": {
+  "q": "Q131482",
+  "label": "Hijra",
+  "synset_id": "00061368-n",
+  "ili": "i35724",
+  "members": "Hegira, Hejira"
+ }
+}

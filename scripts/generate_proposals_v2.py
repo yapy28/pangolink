@@ -105,7 +105,7 @@ def apply_decision(decision, qid_data_list, decision_key):
 
 
 def load_source_picks(path=None):
-    """(prop, value) -> QID that english-wordnet / english-namenet name, from crosscheck_sources.py."""
+    """(prop, value) -> QID that the source repo names, from crosscheck_sources.py."""
     path = path or OUTPUT_DIR / "source_crosscheck.csv"
     picks = {}
     if Path(path).exists():

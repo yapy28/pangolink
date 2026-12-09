@@ -65,8 +65,6 @@ def expand_mapped_rows(rows: List[Dict[str, str]]) -> List[Dict[str, str]]:
                     "qid_count_original": row.get("qid_count", ""),
                     "multi_qid_original": row.get("multi_qid", ""),
                     "review_status_original": row.get("review_status", ""),
-                    "in_oewn": row.get("in_oewn", ""),
-                    "in_oenn": row.get("in_oenn", ""),
                 }
             )
     return expanded
@@ -168,8 +166,6 @@ def write_comparison(path: Path, rows: List[Dict[str, str]]) -> None:
         "qid_count_original",
         "multi_qid_original",
         "review_status_original",
-        "in_oewn",
-        "in_oenn",
         "entity_uri",
         "qid",
         "entity_label",

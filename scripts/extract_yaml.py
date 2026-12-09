@@ -5,7 +5,7 @@ the name files' -e keys are normalised to the historical -n IDs (source_layout.p
 
 Writes:
     output/oewn_mapped.csv       — every mapped entry
-    output/merged_mapped.csv     — all entries (mapped or not), one row per synset
+    output/merged_mapped.csv     — all mapped entries, one row per synset
     output/merged_mapped.csv     — all entries, with in_oewn / in_oenn columns
 
 Columns kept per entry: synset_id, definition, ili, members, wikidata_qid,

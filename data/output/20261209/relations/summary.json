@@ -1,0 +1,284 @@
+{
+ "labels": {
+  "P551": "residence",
+  "P559": "terminus",
+  "P5869": "model item",
+  "P59": "constellation",
+  "P610": "highest point",
+  "P629": "version, edition or translation of",
+  "P641": "sport",
+  "P703": "found in taxon",
+  "P706": "located in/on physical feature",
+  "P737": "influenced by",
+  "P747": "has version, edition or translation",
+  "P749": "parent organization or unit",
+  "P780": "symptoms and signs",
+  "P793": "significant event",
+  "P8138": "located in the statistical territorial entity",
+  "P828": "has cause",
+  "P8431": "course",
+  "P885": "origin of the watercourse",
+  "P9059": "subdivision of this unit",
+  "P921": "main subject",
+  "P927": "anatomical location",
+  "P937": "work location",
+  "P97": "noble title",
+  "P1001": "applies to jurisdiction",
+  "P101": "field of work",
+  "P10241": "individual of taxon",
+  "P105": "taxon rank",
+  "P1056": "product or material produced",
+  "P106": "occupation",
+  "P112": "founder",
+  "P126": "maintained by",
+  "P1269": "facet of",
+  "P127": "owned by",
+  "P13044": "characteristic of",
+  "P131": "located in the administrative territorial entity",
+  "P13176": "taxon known by this common name",
+  "P1336": "territory claimed by",
+  "P13478": "nomenclatural type of",
+  "P13574": "most populous urban area",
+  "P1365": "replaces",
+  "P1366": "replaced by",
+  "P1376": "capital of",
+  "P138": "named after",
+  "P1382": "partially coincident with",
+  "P140": "religion or worldview",
+  "P14067": "common organism",
+  "P1420": "taxon synonym",
+  "P1433": "published in",
+  "P144": "based on",
+  "P14990": "juvenile form of",
+  "P150": "contains the administrative territorial entity",
+  "P1542": "has effect",
+  "P155": "follows",
+  "P1552": "has characteristic",
+  "P1557": "manifestation of",
+  "P156": "followed by",
+  "P1582": "natural product of taxon",
+  "P1589": "lowest point",
+  "P159": "headquarters location",
+  "P1672": "this taxon is source of",
+  "P17": "country",
+  "P171": "parent taxon",
+  "P172": "ethnic group",
+  "P1731": "Fach vocal classification",
+  "P179": "part of the series",
+  "P180": "depicts",
+  "P1830": "owner of",
+  "P186": "made from material",
+  "P1889": "different from",
+  "P19": "place of birth",
+  "P20": "place of death",
+  "P205": "basin country",
+  "P206": "located in or next to body of water",
+  "P2286": "arterial supply",
+  "P2341": "indigenous to",
+  "P2348": "time period",
+  "P241": "military branch",
+  "P2579": "studied by",
+  "P2670": "has part(s) of the class",
+  "P27": "country of citizenship",
+  "P2743": "this zoological name is coordinate with",
+  "P276": "location",
+  "P2789": "connects with",
+  "P279": "subclass of",
+  "P2868": "subject has role",
+  "P2922": "month of the year",
+  "P2925": "domain of saint or deity",
+  "P30": "continent",
+  "P3018": "located in protected area",
+  "P3094": "develops from",
+  "P31": "instance of",
+  "P3173": "offers view on",
+  "P3179": "territory overlaps",
+  "P3403": "coextensive with",
+  "P355": "child organization or unit",
+  "P36": "capital",
+  "P361": "part of",
+  "P366": "has use",
+  "P3729": "next lower rank",
+  "P3730": "next higher rank",
+  "P3781": "has active ingredient",
+  "P3842": "located in the present-day administrative territorial entity",
+  "P39": "position held",
+  "P403": "mouth of the watercourse",
+  "P410": "military, police or special rank",
+  "P411": "canonization status",
+  "P412": "voice type",
+  "P417": "patron saint",
+  "P427": "taxonomic type",
+  "P4330": "contains",
+  "P4552": "mountain range",
+  "P460": "said to be the same as",
+  "P461": "opposite of",
+  "P463": "member of",
+  "P47": "shares border with",
+  "P4777": "has boundary",
+  "P4913": "dialect of",
+  "P495": "country of origin",
+  "P500": "exclave of",
+  "P511": "honorific prefix",
+  "P5135": "greater than",
+  "P516": "powered by",
+  "P527": "has part(s)"
+ },
+ "relations": {
+  "instance_hypernym": {
+   "pairs": 4945,
+   "connected": 2669,
+   "candidate": "P31",
+   "top": [
+    [
+     "P106 from->to",
+     1824
+    ],
+    [
+     "P31 from->to",
+     759
+    ],
+    [
+     "P39 from->to",
+     36
+    ],
+    [
+     "P527 to->from",
+     26
+    ],
+    [
+     "P101 from->to",
+     23
+    ],
+    [
+     "P5869 to->from",
+     19
+    ]
+   ]
+  },
+  "hypernym": {
+   "pairs": 3530,
+   "connected": 1468,
+   "candidate": "P279",
+   "top": [
+    [
+     "P279 from->to",
+     998
+    ],
+    [
+     "P527 to->from",
+     149
+    ],
+    [
+     "P31 from->to",
+     116
+    ],
+    [
+     "P171 from->to",
+     97
+    ],
+    [
+     "P105 from->to",
+     77
+    ],
+    [
+     "P1889 to->from",
+     49
+    ]
+   ]
+  },
+  "mero_part": {
+   "pairs": 3794,
+   "connected": 2634,
+   "candidate": "P527",
+   "top": [
+    [
+     "P17 to->from",
+     1262
+    ],
+    [
+     "P131 to->from",
+     647
+    ],
+    [
+     "P361 to->from",
+     367
+    ],
+    [
+     "P527 from->to",
+     303
+    ],
+    [
+     "P1376 to->from",
+     280
+    ],
+    [
+     "P36 from->to",
+     267
+    ]
+   ]
+  },
+  "mero_member": {
+   "pairs": 7406,
+   "connected": 4546,
+   "candidate": "P527/P463/P171",
+   "top": [
+    [
+     "P171 to->from",
+     4282
+    ],
+    [
+     "P427 from->to",
+     527
+    ],
+    [
+     "P527 from->to",
+     60
+    ],
+    [
+     "P13478 to->from",
+     57
+    ],
+    [
+     "P361 to->from",
+     43
+    ],
+    [
+     "P279 to->from",
+     37
+    ]
+   ]
+  },
+  "mero_substance": {
+   "pairs": 85,
+   "connected": 46,
+   "candidate": "P186",
+   "top": [
+    [
+     "P186 to->from",
+     22
+    ],
+    [
+     "P527 from->to",
+     13
+    ],
+    [
+     "P186 from->to",
+     6
+    ],
+    [
+     "P1582 to->from",
+     2
+    ],
+    [
+     "P1672 from->to",
+     2
+    ],
+    [
+     "P138 to->from",
+     2
+    ]
+   ]
+  }
+ }
+}

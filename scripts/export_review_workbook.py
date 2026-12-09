@@ -41,7 +41,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 REVIEW = json.loads((BASE_DIR / "assets" / "review.json").read_text(encoding="utf-8"))["tabs"]
 MARK = {"needs": "⚠ Needs a decision", "wrong": "✗ Wrong", "fine": "✓ Fine as it is", "decided": "✓ Decided by a reviewer"}
 ORDER = {"needs": 0, "wrong": 1, "fine": 2, "decided": 3}
-SRC = {"OEWN": "Open English WordNet", "OENN": "Open English Namenet"}
 YELLOW, HEAD = PatternFill("solid", fgColor="FFF2CC"), PatternFill("solid", fgColor="DDEBF7")
 csv.field_size_limit(10_000_000)
 
@@ -117,11 +116,11 @@ def build(run_dir):
         for r in rows(g / fname):
             m, label, action = status(tab, r["status"])
             data.append((m, [label, action, slink(r["synset_id"])] + ([ilink(r["ili"])] if ili else []) +
-                         [r["members"], r["definition"], SRC.get(r["source"], r["source"]), qid(r["qid"]), r["label"],
+                         [r["members"], r["definition"], qid(r["qid"]), r["label"],
                           r["description"], r["wd_ids"].replace("|", ", "), r["other_items"].replace("|", ", ")],
-                         tdec[tab].get((r["source"], r["synset_id"]))))
+                         tdec[tab].get((r["synset_id"],))))
         cols = [("Synset ID", 13, ""), *([("ILI", 10, "")] if ili else []), ("Words", 28, ""), ("Definition", 45, ""),
-                ("From", 20, ""), ("QID", 12, "The item WordNet links the synset to"), ("Label", 22, ""),
+                ("QID", 12, "The item WordNet links the synset to"), ("Label", 22, ""),
                 ("Description", 30, ""), ("Item already has", 16, ""), ("Already on", 18, "Other items carrying the ID")]
         counts[tab] = sheet(wb, tab, cols, data)
 

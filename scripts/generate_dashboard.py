@@ -80,7 +80,7 @@ def load_fixes(path):
 
 
 def load_mappings():
-    """The full import-pipeline comparison table: every OEWN/OENN synset with a candidate QID."""
+    """The full import-pipeline comparison table: every OEWN synset with a candidate QID."""
     runs = sorted((BASE_DIR / "data" / "output").glob("*/comparison_table.csv"))
     if not runs:
         return None
@@ -95,7 +95,6 @@ def load_mappings():
             "mem": r["members"].replace("|", ", "),
             "q": r["qid_candidate"] or r["qid"],
             "lab": r["entity_label"], "desc": r["entity_description"],
-            "src": "+".join(name for name in ("OEWN", "OENN") if r[f"in_{name.lower()}"] == "TRUE"),
             "j": j, "s": s, "i": i, "m": m, "d": d, "n": int(r["def_desc_overlap_count"]),
         })
         found += j
@@ -114,7 +113,7 @@ def run_date(dir_path, fallback):
         return fallback.strftime("%Y-%m-%d")
 
 
-OEWN_ITEM = "Q142136596"  # Open English WordNet (OENN has no item; its data is moving into OEWN)
+OEWN_ITEM = "Q142136596"  # Open English WordNet
 CILI_ITEM = "Q56317170"   # Collaborative InterLingual Index
 
 
@@ -126,16 +125,16 @@ def qs_line(qid, prop, value, remove=False, stated_in=None):
 
 def load_goals(run_dir, fixes, tdec):
     """Per-tab results from analyze_goals.py, with words/definitions and labels stored once
-    (SY: synset -> [members, definition, ili, source], IT: qid -> [label, description]).
+    (SY: synset -> [members, definition, ili], IT: qid -> [label, description]).
     Also writes the tab outputs and a bulk zip to goals/outputs/. None when the analysis has not run."""
     gdir = run_dir / "goals"
     if not (gdir / "summary.json").exists():
         return None
     SY, IT = {}, {}
 
-    def syn(sid, members, definition, ili="", source=""):
+    def syn(sid, members, definition, ili=""):
         if sid and (sid not in SY or not SY[sid][0]):
-            SY[sid] = [members, definition, ili, source]
+            SY[sid] = [members, definition, ili]
 
     def item(q, label, desc):
         if q and (q not in IT or not IT[q][0]):
@@ -145,11 +144,11 @@ def load_goals(run_dir, fixes, tdec):
     for tab, fname in (("s1", "s1_missing_on_wikidata.csv"), ("i1", "i1_missing_on_wikidata.csv")):
         rows = []
         for r in load_csv(gdir / fname):
-            syn(r["synset_id"], r["members"], r["definition"], r["ili"], r["source"])
+            syn(r["synset_id"], r["members"], r["definition"], r["ili"])
             item(r["qid"], r["label"], r["description"])
-            row = {"st": r["status"], "sid": r["synset_id"], "q": r["qid"], "src": r["source"], "ili": r["ili"],
+            row = {"st": r["status"], "sid": r["synset_id"], "q": r["qid"], "ili": r["ili"],
                    "wd": r["wd_ids"], "oth": r["other_items"], "rt": r["redirect_to"], "sup": r["superseded_by"]}
-            d = tdec[tab].get((r["source"], r["synset_id"]))
+            d = tdec[tab].get((r["synset_id"],))
             if d:
                 row["dec"] = d
             rows.append(row)
@@ -157,10 +156,10 @@ def load_goals(run_dir, fixes, tdec):
     for tab, fname in (("s2", "s2_missing_in_repos.csv"), ("i2", "i2_missing_in_repos.csv")):
         rows = []
         for r in load_csv(gdir / fname):
-            syn(r["synset_id"], r["members"], r["definition"], r.get("ili", ""), r["source"])
+            syn(r["synset_id"], r["members"], r["definition"], r.get("ili", ""))
             item(r["qid"], r["label"], r["description"])
             row = {"st": r["status"], "q": r["qid"], "sid": r["synset_id"], "ili": r.get("ili", ""),
-                   "src": r["source"], "rq": r["repo_qids"], "sup": r.get("superseded_by", "")}
+                   "rq": r["repo_qids"], "sup": r.get("superseded_by", "")}
             d = tdec[tab].get((r["qid"], r["synset_id"] if tab == "s2" else r.get("ili", "")))
             if d:
                 row["dec"] = d
@@ -236,12 +235,15 @@ def load_resources(versions, goals):
     items = json.loads((BASE_DIR / "assets" / "resources.json").read_text(encoding="utf-8"))
     commit = lambda repo, v: f"https://github.com/globalwordnet/{repo}/commit/{v.split()[0]}"
     used = [("english-wordnet", "Open English WordNet", versions.get("oewn", "")),
-            ("english-namenet", "Open English Namenet", versions.get("oenn", "")),
             ("cili", "Collaborative Interlingual Index", (goals or {}).get("summary", {}).get("sources", {}).get("cili", ""))]
     for repo, name, v in used:
         if v:
             items.append({"kind": "Versions used for these numbers", "name": f"{name} at {v}", "url": commit(repo, v),
                           "use": "The exact state of the source data"})
+    items.append({"kind": "Versions used for these numbers",
+                  "name": "Open English Namenet — part of OEWN since #1456",
+                  "url": "https://github.com/globalwordnet/english-wordnet/pull/1456",
+                  "use": "The name synsets (name.*.yaml) are maintained in the WordNet repo"})
     if versions.get("wikidata"):
         items.append({"kind": "Versions used for these numbers", "name": f"Wikidata, fetched {versions['wikidata']}",
                       "url": "https://query.wikidata.org/", "use": "The live Wikidata state the numbers compare against"})
@@ -388,7 +390,7 @@ def main(run_dir=None):
     missing = load_csv(missing_path) if missing_path.exists() else []
     missing_rows = [{
         "sid": m["wn_synset"], "sdef": m["wn_definition"], "ili": m["wn_ili"], "mem": m["wn_members"].replace("|", ", "),
-        "q": m["wn_wd_qid"], "oewn": m["in_oewn"], "oenn": m["in_oenn"], "has": m["has_p5063"],
+        "q": m["wn_wd_qid"], "oewn": m.get("in_oewn", ""), "oenn": m.get("in_oenn", ""), "has": m["has_p5063"],
         "ex": m["existing_ilis"], "status": m["status"], "qs": m["qid_statuses"],
     } for m in missing]
 
@@ -411,7 +413,7 @@ def main(run_dir=None):
         ("quickstatements/p8814_fixes_quickstatements.txt", "P8814 removals (original format, see Fixes tab)"),
         ("quickstatements/p5063_fixes_quickstatements.txt", "P5063 removals (original format, see Fixes tab)"),
         ("quickstatements/moves.txt", "Adds for 'move to another QID' decisions: the value moves to the reviewer's target item"),
-        ("source_crosscheck.csv", "What english-wordnet / english-namenet say for every duplicate group"),
+        ("source_crosscheck.csv", "What the source repo says for every duplicate group"),
         ("keep_decisions.csv", "Which QID is kept per group, and why (source / members / similarity / tie / fallback)"),
         ("manual_review/decisions.csv", "Human decisions per duplicate group (keep one / keep all / remove all / decide later); generate_proposals_v2.py consumes them"),
         ("manual_review/p8814_manual_review.csv", "P8814 review queue (weak keep-decision categories)"),
@@ -751,7 +753,6 @@ const mapCols = () => [
      : `${qlink(r.q)} <span class="id">${esc(r.q)}</span><div class="sub">item carries neither ID</div>`,
    text:r => r.q+' '+r.lab+' '+r.desc},
   {grp:'an', k:'j', label:'On Wikidata', render:r => r.j ? '<span class="pill valid">carries an ID</span>' : '<span class="pill remove">carries neither</span>', sortKey:r => -r.j},
-  {grp:'an', k:'src', label:'Source', render:r => esc(r.src)},
   {grp:'an', k:'s', label:'Synset ID exact', render:r => chk(r.s), sortKey:r => -r.s},
   {grp:'an', k:'i', label:'ILI exact', render:r => chk(r.i), sortKey:r => -r.i},
   {grp:'an', k:'m', label:'Label in members', render:r => chk(r.m), sortKey:r => -r.m},
@@ -765,8 +766,8 @@ const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 const itemCell = q => { const [l, d] = IT[q] || [LAB[q] || '', '']; return `${wdl(q, `<b>${esc(l || q)}</b>`)} <span class="id">${esc(q)}</span>${d ? `<div class="sub">${esc(d)}</div>` : ''}`; };
 const itemText = q => (IT[q] || [LAB[q] || ''])[0] + ' ' + q;
 const synCell = (sid, ili) => { if (!sid) return '<span class="muted">–</span>'; const s = SY[sid];
-  return s ? `<b>${esc(s[0])}</b><div>${esc(s[1])}</div><div class="sub">${slink(sid)}${(ili || s[2]) ? ' · ' + ilink(ili || s[2]) : ''}${s[3] ? ' · ' + esc(SRC[s[3]] || s[3]) : ''}</div>`
-           : `<span class="id">${esc(sid)}</span> <span class="muted">not in OEWN/OENN</span>`; };
+  return s ? `<b>${esc(s[0])}</b><div>${esc(s[1])}</div><div class="sub">${slink(sid)}${(ili || s[2]) ? ' · ' + ilink(ili || s[2]) : ''}</div>`
+           : `<span class="id">${esc(sid)}</span> <span class="muted">not in OEWN</span>`; };
 const synText = sid => { const s = SY[sid] || ['', '']; return sid + ' ' + s[0] + ' ' + s[1]; };
 const qList = v => (v || '').split('|').filter(Boolean).map(q => wdl(q, esc((IT[q] || [LAB[q] || q])[0] || q)) + ` <span class="id">${esc(q)}</span>`).join('<br>');
 const short = (q, sid) => `${esc((IT[q] || [''])[0] || q)} (${esc(q)})${sid ? ' → ' + esc(((SY[sid] || [''])[0] || sid).split(', ').slice(0, 3).join(', ')) : ''}`;
@@ -778,9 +779,6 @@ const MARK = {good:['✓ Good','valid'], fine:['✓ Fine as it is','valid'], nee
 const stPill = (tab, st) => { const s = ST[tab][st] || [st, 'needs']; return `<span class="pill ${MARK[s[1]][1]}">${esc(s[0])}</span>`; };
 const decPill = r => r.dec ? `<span class="pill valid" title="${esc(r.dec[2] || '')}">✓ ${esc(r.dec[0])}${r.dec[1] ? ' → ' + esc(r.dec[1]) : ''}</span>` : '';
 const stFilter = tab => ({k:'st', label:'Status: any', opts:() => Object.entries(ST[tab]).filter(([k]) => G[tab].some(r => r.st === k)).map(([k, v]) => [k, v[0]]), get:r => r.st});
-const srcFilter = {k:'src', label:'From: any', opts:() => Object.entries(SRC), get:r => r.src};
-const MERGE_NOTE = '<div class="note">Open English WordNet and Open English Namenet are shown separately until Namenet moves into WordNet (<a href="https://github.com/globalwordnet/english-wordnet/issues/1403" target="_blank" rel="noopener">english-wordnet #1403</a>).</div>';
-const SRC = {OEWN:'Open English WordNet', OENN:'Open English Namenet'};
 const OUT = f => G && G.outputs.find(o => o.file === f);
 const dl = (f, label) => OUT(f) ? `<a class="btn" href="${esc(OUT(f).path)}" download>${label} <span class="muted">${fmt(OUT(f).n)}</span></a>` : '';
 
@@ -844,7 +842,7 @@ const tabs = [
   {id:'res', label:'Resources'},
   {id:'tech', label:'Technical details'},
 ];
-$('#stamp').innerHTML = `Data as of<br>Wikidata ${esc(V.wikidata || S.data_date)}<br>Open English WordNet ${esc(V.oewn || '?')}<br>Open English Namenet ${esc(V.oenn || '?')}${GS ? '<br>CILI ' + esc(GS.sources.cili) : ''}`;
+$('#stamp').innerHTML = `Data as of<br>Wikidata ${esc(V.wikidata || S.data_date)}<br>Open English WordNet ${esc(V.oewn || '?')}${GS ? '<br>CILI ' + esc(GS.sources.cili) : ''}`;
 const SIDE = {s1:'wn', s2:'wd', s3:'wn', s4:'wd', con:'wd', i1:'wn', i2:'wd', i3:'wn', i4:'wd', rel:'wn'};  // the side each tab's name starts from
 /* rail icons: one per kind of check (same icon for the synset and ILI version), line-drawn so they follow the theme */
 const ICON_PATHS = {
@@ -872,21 +870,21 @@ function build(id) {
   if (built[id]) return; built[id] = true;
   const el = $('#p-' + id);
   if (id === 'overview') return overview(el);
-  if (id === 's1') return goalTab(el, 's1', {title:'WordNet synsets not on Wikidata', question:'WordNet links a synset to a QID. Does that item carry the synset ID (P8814)?', note:MERGE_NOTE,
+  if (id === 's1') return goalTab(el, 's1', {title:'WordNet synsets not on Wikidata', question:'WordNet links a synset to a QID. Does that item carry the synset ID (P8814)?',
     good:`the item carries the synset ID WordNet links it to`, ex:r => short(r.q, r.sid) + ' · ' + esc(r.sid) + (r.wd ? ' · item has ' + esc(r.wd) : '') + (r.oth ? ' · already on ' + esc(r.oth) : '') + (r.rt ? ' · redirects to ' + esc(r.rt) : ''), downloads:dl('s1_add_p8814.txt', 'QuickStatements: add P8814'),
-    cols:[...sCols, {grp:'an', k:'src', label:'From', render:r => esc(SRC[r.src] || r.src)}, {grp:'an', k:'wd', label:'Item already has', render:r => esc(r.wd)}, {grp:'an', k:'oth', label:'ID already on', cls:'wide', render:r => qList(r.oth)}], filters:[srcFilter]});
+    cols:[...sCols, {grp:'an', k:'wd', label:'Item already has', render:r => esc(r.wd)}, {grp:'an', k:'oth', label:'ID already on', cls:'wide', render:r => qList(r.oth)}]});
   if (id === 'i1') return goalTab(el, 'i1', {title:'WordNet ILIs not on Wikidata', question:'WordNet links a synset to a QID. Does that item carry the synset\'s ILI (P5063)?',
     good:`the item carries the ILI of the synset WordNet links it to`, ex:r => short(r.q, r.sid) + ' · ' + esc(r.ili) + (r.wd ? ' · item has ' + esc(r.wd) : '') + (r.oth ? ' · already on ' + esc(r.oth) : ''), downloads:dl('i1_add_p5063.txt', 'QuickStatements: add P5063'),
-    cols:[...sCols, {grp:'an', k:'src', label:'From', render:r => esc(SRC[r.src] || r.src)}, {grp:'an', k:'wd', label:'Item already has', render:r => esc(r.wd)}, {grp:'an', k:'oth', label:'ILI already on', cls:'wide', render:r => qList(r.oth)}], filters:[srcFilter]});
-  if (id === 's2') return goalTab(el, 's2', {title:'Wikidata QIDs not in WordNet', question:'A Wikidata item carries a synset ID. Does WordNet link that synset to this QID?', note:MERGE_NOTE,
+    cols:[...sCols, {grp:'an', k:'wd', label:'Item already has', render:r => esc(r.wd)}, {grp:'an', k:'oth', label:'ILI already on', cls:'wide', render:r => qList(r.oth)}]});
+  if (id === 's2') return goalTab(el, 's2', {title:'Wikidata QIDs not in WordNet', question:'A Wikidata item carries a synset ID. Does WordNet link that synset to this QID?',
     good:`WordNet links the synset to the same QID`, ex:r => short(r.q, r.sid) + ' · ' + esc(r.sid) + (r.rq ? ' · WordNet says ' + esc(r.rq) : ''), downloads:dl('s2_review.csv', 'Review list'),
     cols:[{grp:'wd', k:'q', label:'Item', cls:'wide', render:r => itemCell(r.q), text:r => itemText(r.q)}, {grp:'wn', k:'sid', label:'Synset on the item', cls:'wide', render:r => synCell(r.sid), text:r => synText(r.sid)},
-          {grp:'an', k:'rq', label:'WordNet links it to', cls:'wide', render:r => qList(r.rq)}], filters:[srcFilter]});
+          {grp:'an', k:'rq', label:'WordNet links it to', cls:'wide', render:r => qList(r.rq)}]});
   if (id === 'i2') return goalTab(el, 'i2', {title:'Wikidata ILIs not in WordNet or CILI', question:'A Wikidata item carries an ILI. Is it valid in CILI, and does WordNet link its synset to this QID?',
     good:`the ILI is active in CILI and WordNet links its synset to the same QID`, ex:r => short(r.q) + ' · ' + esc(r.ili) + (r.rq ? ' · WordNet says ' + esc(r.rq) : ''), downloads:dl('i2_review.csv', 'Review list'),
     cols:[{grp:'wd', k:'q', label:'Item', cls:'wide', render:r => itemCell(r.q), text:r => itemText(r.q)}, {grp:'wn', k:'ili', label:'ILI on the item', render:r => ilink(r.ili) + (r.sup ? `<div class="sub">superseded by ${ilink(r.sup)}</div>` : '')},
           {grp:'wn', k:'sid', label:'Synset with this ILI', cls:'wide', render:r => synCell(r.sid, r.ili), text:r => synText(r.sid)}, {grp:'an', k:'rq', label:'WordNet links it to', cls:'wide', render:r => qList(r.rq)}]});
-  if (id === 's4') return goalTab(el, 's4', {title:'QIDs with several synset IDs', question:'A Wikidata item carries more than one synset ID. Which one, if any, is right?', note:MERGE_NOTE,
+  if (id === 's4') return goalTab(el, 's4', {title:'QIDs with several synset IDs', question:'A Wikidata item carries more than one synset ID. Which one, if any, is right?',
     good:'one item carries one synset ID', ex:r => short(r.q) + ' → ' + r.ids.map(x => esc(((SY[x[0]] || [''])[0] || x[0]).split(', ')[0])).join(' / '), downloads:dl('s4_review.csv', 'Review list'),
     cols:[{grp:'wd', k:'q', label:'Item', cls:'wide', render:r => itemCell(r.q), text:r => itemText(r.q)},
           {grp:'wn', k:'ids', label:'Its synset IDs', cls:'wide', render:r => r.ids.map(x => `<div class="sib">${synCell(x[0])}${x[2] ? ` <span class="pill s ${x[2] === 'keep' ? 'valid' : 'remove'}">suggest ${x[2]}</span>` : ''}${x[3] ? ' <span class="pill s remove">stale</span>' : ''}${x[4] ? ' <span class="pill s unresolved">also on another QID</span>' : ''}</div>`).join(''), text:r => r.ids.map(x => synText(x[0])).join(' '), sortKey:r => -r.ids.length}]});
@@ -899,7 +897,7 @@ function build(id) {
     const rows = id === 's3' ? s3rows : id === 'i3' ? i3rows : i4rows;
     const title = tabTitle(id);
     const q = {s3:'One synset ID sits on more than one Wikidata item. Keep one, keep all, or remove all?', i3:'One ILI sits on more than one Wikidata item. Keep one, keep all, or remove all?', i4:'A Wikidata item carries more than one ILI. Which one is right?'}[id];
-    el.innerHTML = `<div class="card"><h2>${title}</h2><p class="q">${q}</p>${id === 's3' ? MERGE_NOTE : ''}${dupBox(rows, {s3:'sid', i3:'ili', i4:'item'}[id])}<div class="toolbar">${id !== 'i4' ? dl('s3_i3_removals.txt', 'QuickStatements: removals') : ''}</div><div id="t-${id}"></div></div>`;
+    el.innerHTML = `<div class="card"><h2>${title}</h2><p class="q">${q}</p>${dupBox(rows, {s3:'sid', i3:'ili', i4:'item'}[id])}<div class="toolbar">${id !== 'i4' ? dl('s3_i3_removals.txt', 'QuickStatements: removals') : ''}</div><div id="t-${id}"></div></div>`;
     T[id] = makeTable($('#t-' + id, el), {rows, cols:violationCols(), limit:500, filters:[{k:'cat', label:'All categories', opts:catOpts(rows), get:r => r.cat}, {k:'role', label:'All verdicts', opts:roleOpts, get:r => r.role}, ...srcFilters]});
     return;
   }
@@ -918,7 +916,7 @@ const propLink2 = p => `<a href="https://www.wikidata.org/wiki/Property:${p}" ta
 
 function overview(el) {
   if (!G) { el.innerHTML = '<div class="card">Run scripts/analyze_goals.py for this run to see the goals.</div>'; return; }
-  const A = GS.agreed, L = GS.links, agreed = sum(A), links = sum(L);
+  const agreed = GS.agreed, links = GS.links;
   const n = (tab, keys) => keys ? keys.reduce((a, k) => a + ((GS[tab] || {})[k] || 0), 0) : sum(GS[tab]);
   const dec = sum(D.decided), fixesN = D.fixes.length;
   const movesN = (D.files.find(f => f.path === 'quickstatements/moves.txt') || {}).lines || 0;
@@ -948,8 +946,7 @@ function overview(el) {
   <div class="card"><h2>Fully agreed</h2><p class="q">WordNet links a synset to a QID, the item carries that synset ID and its ILI, and CILI confirms the pair.</p>
     <div class="bar"><div style="width:${100 * agreed / links}%;background:var(--valid)">${pct(agreed, links)}</div><div style="width:${100 - 100 * agreed / links}%;background:var(--head)"></div></div>
     <div class="scroll"><table class="plain"><tr><th></th><th>Links in WordNet</th><th>Fully agreed</th></tr>
-    ${Object.keys(L).map(s => `<tr><td>${esc({OEWN:'Open English WordNet', OENN:'Open English Namenet'}[s] || s)}</td><td class="num">${fmt(L[s])}</td><td class="num">${fmt(A[s] || 0)} <span class="muted">${pct(A[s] || 0, L[s])}</span></td></tr>`).join('')}
-    <tr><th>Total</th><th class="num">${fmt(links)}</th><th class="num">${fmt(agreed)} <span class="muted">${pct(agreed, links)}</span></th></tr></table></div></div>
+    <tr><th>Open English WordNet</th><th class="num">${fmt(links)}</th><th class="num">${fmt(agreed)} <span class="muted">${pct(agreed, links)}</span></th></tr></table></div></div>
   <div class="card"><h2>What PangoLink checks</h2>
     <div class="scroll"><table class="plain goals"><tr><th>Check</th><th class="num">WordNet synset IDs<br><span class="muted">P8814</span></th><th class="num">Interlingual Index IDs<br><span class="muted">P5063</span></th>
       <th class="num">Waiting for a reviewer</th><th class="num">Decided by a reviewer</th><th class="num">Prepared for QuickStatements<br><span class="muted">not sent yet</span></th></tr>
@@ -1006,8 +1003,7 @@ function technical(el) {
     el.querySelectorAll('[data-sub]').forEach(b => b.classList.toggle('primary', b.dataset.sub === id));
     if (id === 'map') { body.innerHTML = `<div class="card"><div id="t-map"></div></div>`;
       makeTable($('#t-map', body), {rows:D.mappings, cols:mapCols(), sort:0, limit:500, filters:[
-        {k:'j', label:'On Wikidata: any', opts:() => [['1','Item carries an ID'],['0','Item carries neither ID']], get:r => r.j},
-        {k:'src', label:'Source: any', opts:() => [['OEWN','OEWN'],['OENN','OENN']], get:r => r.src}]}); }
+        {k:'j', label:'On Wikidata: any', opts:() => [['1','Item carries an ID'],['0','Item carries neither ID']], get:r => r.j}]}); }
     if (id === 'all') { const rows = [...D.p8814, ...D.p5063]; body.innerHTML = `<div class="card"><div id="t-all"></div></div>`;
       makeTable($('#t-all', body), {rows, limit:500, cols:[{k:'prop', label:'Property', render:r => propCell(r.prop), text:r => r.prop}, ...violationCols()],
         filters:[{k:'prop', label:'Both properties', opts:() => [['P8814','P8814'],['P5063','P5063']], get:r => r.prop}, {k:'cat', label:'All categories', opts:catOpts(rows), get:r => r.cat}, {k:'role', label:'All verdicts', opts:roleOpts, get:r => r.role}, ...srcFilters]}); }
@@ -1049,9 +1045,9 @@ function fixes(el) {
 function method(el) {
   el.innerHTML = `
   <div class="card"><h2>What this repository does</h2>
-    <p>Two connected jobs around Open English WordNet (OEWN) / Open English Namenet (OENN) and Wikidata:</p>
+    <p>Two connected jobs around Open English WordNet (OEWN) and Wikidata:</p>
     <ol>
-      <li><b>Import pipeline (Jul–Aug 2026):</b> extract OEWN/OENN synsets that carry a Wikidata QID, compare them with what Wikidata already links via P8814 (WordNet synset ID) / P5063 (Interlingual Index), turn the missing ones (the “backlog”) into QuickStatements, import and verify. The <i>All mappings</i> tab shows this comparison table.</li>
+      <li><b>Import pipeline (Jul–Aug 2026):</b> extract OEWN synsets that carry a Wikidata QID, compare them with what Wikidata already links via P8814 (WordNet synset ID) / P5063 (Interlingual Index), turn the missing ones (the “backlog”) into QuickStatements, import and verify. The <i>All mappings</i> tab shows this comparison table.</li>
       <li><b>Violation clean-up (Sep 2026 →):</b> the imported and pre-existing statements produce duplicate-value constraint violations on Wikidata. We fetch them, classify each as a real error or a legitimate duplicate (polysemy, synonyms), and propose removals. This dashboard covers this part.</li>
     </ol></div>
   <div class="card"><h2>Import pipeline</h2>

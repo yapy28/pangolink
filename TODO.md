@@ -1,11 +1,11 @@
 # TODO
 
 ## Now
-Updated 2026-11-28. Current priorities for WordNet2Wikidata constraint violation analysis and mapping management.
+Updated 2026-12-09. Current priorities for WordNet2Wikidata constraint violation analysis and mapping management.
 
 | Priority | Work | Status | Next Step |
 |---|---|---|---|
-| P1 | Prepare for OENN moving into OEWN | Waiting on english-wordnet #1403 / PR #1456 | When it merges: read OENN from OEWN's `name.*` files (POS `e`), drop the separate OENN source (now tracked at `12d0947`), check no synset is counted twice |
+| P1 | Prepare for OENN moving into OEWN | Done 2026-12-09 | #1456 merged: one OEWN tree, `-e`→`-n` normalisation (`scripts/source_layout.py`), OENN label scrubbed everywhere, data run `20261209` |
 | P2 | Propose new ILIs for WordNet synsets with no ILI and no WordNet 3.1 ID | 140 synsets, see "WordNet synsets not on Wikidata" | Via CILI's process (PROPOSING_ILIS.md): OEWN marks them `ili="in"`, then a PR against `ili.ttl` |
 | P3 | Research a Wikidata property for OEWN's own synset IDs | None found by search (only P8814 = WN 3.1, P5063 = ILI) | Check property proposals; if none, consider proposing one |
 | P1 | Review and apply QuickStatements fixes | Ready | Manually review proposed fixes in comprehensive dashboard, then apply via QuickStatements |
@@ -20,7 +20,7 @@ Updated 2026-11-28. Current priorities for WordNet2Wikidata constraint violation
 - **Act on the review decisions**: every tab imports today (decided counts on the dashboard; "don't add" / "both fine" gate the prepared adds); still to build: s4/i4 and "move to another QID" removals, con fixes, rel statements, s2/i2 WordNet proposals
 - **Enhanced similarity matching**: Improve confidence scoring with better semantic similarity metrics
 - **Automated fix application**: Build script to automatically apply QuickStatements fixes (with manual approval gate)
-- **Cross-repo synchronization**: Sync fixes across english-wordnet, english-namenet, and wikidata
+- **Cross-repo synchronization**: Sync fixes across english-wordnet (names included) and wikidata
 - **Dashboard improvements**: Add filters, search, and better visualization to comprehensive dashboard
 - **Missing ILIs**: Review and propose new ILIs from missingILIs.csv (80+ entries identified)
 
@@ -68,7 +68,7 @@ Updated 2026-11-28. Current priorities for WordNet2Wikidata constraint violation
 - Should we automatically apply fixes or always require manual review?
 - How often should we re-scan for new violations? (Weekly? Monthly?)
 - Should we track which fixes have been applied vs just proposed?
-- Do we need to sync with english-wordnet and english-namenet repos, or are all fixes Wikidata-side?
+- Do we need to sync with the english-wordnet repo (names included), or are all fixes Wikidata-side?
 
 ## WordNet Community Decisions
 
@@ -96,6 +96,6 @@ These are recorded in `data/output/20261101/manual_review/decisions.csv` and ove
 ### Later (folded in)
 
 - **Closing loop**: re-fetch violations after fixes run and record what was applied (`fix_applied` is `FALSE` everywhere today).
-- **(confirm)** Which PRs went to english-wordnet / english-namenet / CILI and their merge state; whether the 2026-09-29 QID-sync fork commits should be PR'd.
+- Stage 2 record: `affb746` is in upstream `main`; `qid-redirect-fixes` (the fold's 18 reintroduced redirects) PR'd 2026-12-09; english-namenet is legacy, no PR needed.
 - **127 synsets with a QID but no ILI** (`missing_ilis_verified.csv`): needs CILI work.
 - **Adding new mappings**: see the "Adding new mappings" section of `README.md`.

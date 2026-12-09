@@ -45,7 +45,7 @@ HEADER_NOTES = {
     "WordNet members": "The words in the synset. WordNet groups synonyms, so a Wikidata item whose label is here is a good match.",
     "Category": "Automatic classification of the group, e.g. 'Different concepts' (neither item matches the synset) or 'Both in members' (polysemy).",
     "Wikidata items": "Every item that carries the value. KEEP = proposed to keep it, REMOVE = proposed to lose it, VALID = legitimate duplicate.",
-    "Source repos say": "What english-wordnet / english-namenet map this value to. These are the original source of the mappings, the strongest evidence we have.",
+    "Source repos say": "What the source repo maps this value to. These are the original source of the mappings, the strongest evidence we have.",
     "Why this keep": "Why the proposal keeps this item. 'Tie' and 'No evidence' are weak: a human should look.",
     "Needs review?": "YES = the proposal rests on weak signals (no source QID and no clear winner). These rows are at the top: check them first.",
     "Decision": "keep one = only the item in 'Keep QID' keeps the value; it is removed from the others. keep all = valid duplicate, nothing is removed. remove all = the value belongs on none of these items; it is removed from all of them. decide later = not sure yet, nothing is removed. Empty = no decision, the proposal stands.",

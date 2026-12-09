@@ -30,8 +30,8 @@ TABS = ("Groups", "Review queue", "All groups")  # the last two: sheets exported
 GROUP_TABS = {"Synsets on several QIDs": ("P8814", "Synset ID"),  # the live PangoLink Review
               "ILIs on several QIDs": ("P5063", "ILI")}          # Workbook: property + value column
 REVIEW_TABS = {  # every other review tab -> (tab, workbook columns that make up the row key)
-    "WordNet synsets not on Wikidata": ("s1", ("From", "Synset ID")),
-    "WordNet ILIs not on Wikidata": ("i1", ("From", "Synset ID")),
+    "WordNet synsets not on Wikidata": ("s1", ("Synset ID",)),
+    "WordNet ILIs not on Wikidata": ("i1", ("Synset ID",)),
     "Wikidata synsets not in WordNet": ("s2", ("QID", "Synset ID")),
     "Wikidata ILIs not in WordNet": ("i2", ("QID", "ILI on the item")),
     "QIDs with several synsets": ("s4", ("QID",)),
@@ -39,7 +39,6 @@ REVIEW_TABS = {  # every other review tab -> (tab, workbook columns that make up
     "Synset ID and ILI don't match": ("con", ("QID",)),
     "Relations not on Wikidata": ("rel", ("A", "WordNet relation", "B")),
 }
-SRC_R = {"Open English WordNet": "OEWN", "Open English Namenet": "OENN"}  # the workbook spells sources out
 REL_R = {"is an instance of": "instance_hypernym", "is a kind of": "hypernym", "has as a part": "mero_part",
          "has as a member": "mero_member", "is made of": "mero_substance"}
 
@@ -121,9 +120,9 @@ def read_tabs(xlsx, known, allowed):
             if not action:
                 continue
             key = []
-            for col in key_cols:  # "From" and "WordNet relation" show names, the files hold codes
+            for col in key_cols:  # "WordNet relation" shows names, the files hold codes
                 v = str(r[idx[col]] or "").strip()
-                key.append(SRC_R.get(v, v) if col == "From" else REL_R.get(v, v) if col == "WordNet relation" else v)
+                key.append(REL_R.get(v, v) if col == "WordNet relation" else v)
             key = tuple(key)
             entry = [action, str(r[idx["Target"]] or "").strip(), str(r[idx["Note"]] or "").strip()]
             if key not in known.get(tab, set()):

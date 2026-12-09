@@ -13,7 +13,7 @@ WB_HEAD = {"Synsets on several QIDs": ["Marker", "Status", "What to do", "Synset
            "ILIs on several QIDs": ["Marker", "Status", "What to do", "ILI", "Words", "Definition",
                                     "Wikidata items", "WordNet says", "Decision", "Target", "Note"],
            "WordNet ILIs not on Wikidata": ["Marker", "Status", "What to do", "Synset ID", "ILI", "Words", "Definition",
-                                             "From", "QID", "Label", "Description", "Item already has", "Already on",
+                                             "QID", "Label", "Description", "Item already has", "Already on",
                                              "Decision", "Target", "Note"],
            "QIDs with several synsets": ["Marker", "Status", "What to do", "QID", "Label", "Description", "IDs",
                                          "Its synset IDs", "Decision", "Target", "Note"],
@@ -24,7 +24,7 @@ WB_HEAD = {"Synsets on several QIDs": ["Marker", "Status", "What to do", "Synset
                                             "CILI: synset ID for that ILI", "Decision", "Target", "Note"]}
 KNOWN = {("P8814", "0000-n"): {"items": "Q1 - a  [KEEP]\nQ2 - b  [REMOVE]"},
          ("P5063", "i1"): {"items": "Q3 - c  [VALID]\nQ4 - d  [VALID]"}}
-KNOWN_TABS = {"i1": {("OEWN", "0000-n"), ("OENN", "0001-n")}, "s4": {("Q123",)}, "rel": {("Q1", "hypernym", "Q2")},
+KNOWN_TABS = {"i1": {("0000-n",), ("0001-n",)}, "s4": {("Q123",)}, "rel": {("Q1", "hypernym", "Q2")},
               "con": {("Q321",)}}
 ALLOWED_TABS = {"i1": {"add it", "don't add", "decide later"},
                 "s4": {"keep one", "keep all", "remove all", "move to another qid", "decide later"},
@@ -100,14 +100,14 @@ class ReadDecisionsTests(unittest.TestCase):
             imp.read_decisions(self.write({"Synsets on several QIDs": row}), KNOWN)
 
     def test_review_tabs(self):
-        i1 = [["", "", "", "0000-n", "i9", "", "", "Open English WordNet", "Q7", "", "", "", "", "add it", "", "go"],
-              ["", "", "", "0001-n", "i8", "", "", "Open English Namenet", "Q8", "", "", "", "", "", "", ""]]
+        i1 = [["", "", "", "0000-n", "i9", "", "", "Q7", "", "", "", "", "add it", "", "go"],
+              ["", "", "", "0001-n", "i8", "", "", "Q8", "", "", "", "", "", "", ""]]
         s4 = [["", "", "", "Q123", "", "", "2", "", "keep one", "Q555", ""]]
         rel = [["", "", "", "is a kind of", "Q1", "", "Q2", "", "", "add the statement", "", ""]]
         p = self.write({"WordNet ILIs not on Wikidata": i1, "QIDs with several synsets": s4,
                         "Relations not on Wikidata": rel})
         self.assertEqual(imp.read_tabs(p, KNOWN_TABS, ALLOWED_TABS), {
-            "i1": {("OEWN", "0000-n"): ["add it", "", "go"]},        # "From" maps back to the source code
+            "i1": {("0000-n",): ["add it", "", "go"]},
             "s4": {("Q123",): ["keep one", "Q555", ""]},
             "rel": {("Q1", "hypernym", "Q2"): ["add the statement", "", ""]},  # relation name maps to its code
         })
@@ -121,7 +121,7 @@ class ReadDecisionsTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             imp.read_tabs(self.write(bad_key), KNOWN_TABS, ALLOWED_TABS)
         bad_action = {"WordNet ILIs not on Wikidata":
-                      [["", "", "", "0000-n", "i9", "", "", "Open English WordNet", "Q7", "", "", "", "", "delete it", "", ""]]}
+                      [["", "", "", "0000-n", "i9", "", "", "Q7", "", "", "", "", "delete it", "", ""]]}
         with self.assertRaises(SystemExit):
             imp.read_tabs(self.write(bad_action), KNOWN_TABS, ALLOWED_TABS)
 

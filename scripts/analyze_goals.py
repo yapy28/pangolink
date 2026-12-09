@@ -172,23 +172,23 @@ def analyze(run_dir, cili_dir):
 
     def base(s, q):
         label, desc, st, target = item(q)
-        return {"synset_id": s["synset_id"], "source": s["source"], "members": s["members"].replace("|", ", "),
+        return {"synset_id": s["synset_id"], "members": s["members"].replace("|", ", "),
                 "definition": s["definition"], "ili": s["ili"], "qid": q, "label": label, "description": desc,
                 "item_status": st, "redirect_to": target}
 
     summary = {"sources": {}, "s1": Counter(), "i1": Counter(), "s2": Counter(), "i2": Counter(),
-               "s4": Counter(), "consistency": Counter(), "agreed": Counter(), "links": Counter()}
+               "s4": Counter(), "consistency": Counter(), "agreed": 0, "links": 0}
 
     # S1 / I1 / fully agreed -------------------------------------------------------------------
     s1, i1 = [], []
     for s, q in links:
         sid, ili = s["synset_id"], s["ili"]
-        summary["links"][s["source"]] += 1
+        summary["links"] += 1
         on = wd.get(q) if q in wd else None
         ssid_ok = bool(on) and sid in on["ssid"]
         ili_ok = bool(on) and bool(ili) and ili in on["ili"]
         if ssid_ok and ili_ok and wn31.get(sid) == ili:
-            summary["agreed"][s["source"]] += 1
+            summary["agreed"] += 1
             if "good_example" not in summary and len(on["ssid"]) == 1 and len(on["ili"]) == 1:
                 summary["good_example"] = {"q": q, "label": on["label"], "synset_id": sid, "ili": ili,
                                            "members": s["members"].replace("|", ", ")}
@@ -225,7 +225,7 @@ def analyze(run_dir, cili_dir):
                        "other_items": "|".join(sorted(on_ili.get(ili, set()) - {q})),
                        "superseded_by": (c or {}).get("superseded_by", "")})
             summary["i1"][why] += 1
-    cols = ["status", "synset_id", "source", "ili", "members", "definition", "qid", "label", "description",
+    cols = ["status", "synset_id", "ili", "members", "definition", "qid", "label", "description",
             "item_status", "redirect_to", "wd_ids", "other_items", "superseded_by"]
     write(out / "s1_missing_on_wikidata.csv", cols, s1)
     write(out / "i1_missing_on_wikidata.csv", cols, i1)
@@ -239,7 +239,7 @@ def analyze(run_dir, cili_dir):
                 continue
             why = "stale_id" if s is None else ("conflict" if s["qids"] else "propose")
             s2.append({"status": why, "qid": q, "label": d["label"], "description": d["desc"], "synset_id": sid,
-                       "source": s["source"] if s else "", "members": s["members"].replace("|", ", ") if s else "",
+                       "members": s["members"].replace("|", ", ") if s else "",
                        "definition": s["definition"] if s else "", "repo_qids": "|".join(s["qids"]) if s else ""})
             summary["s2"][why] += 1
         for ili in sorted(d["ili"]):
@@ -259,13 +259,13 @@ def analyze(run_dir, cili_dir):
                 why = "propose"
             s = owners[0] if owners else None
             i2.append({"status": why, "qid": q, "label": d["label"], "description": d["desc"], "ili": ili,
-                       "synset_id": s["synset_id"] if s else "", "source": s["source"] if s else "",
+                       "synset_id": s["synset_id"] if s else "",
                        "members": s["members"].replace("|", ", ") if s else "",
                        "definition": s["definition"] if s else "",
                        "repo_qids": "|".join(q2 for s in owners for q2 in s["qids"]),
                        "superseded_by": (c or {}).get("superseded_by", "")})
             summary["i2"][why] += 1
-    cols = ["status", "qid", "label", "description", "synset_id", "ili", "source", "members", "definition",
+    cols = ["status", "qid", "label", "description", "synset_id", "ili", "members", "definition",
             "repo_qids", "superseded_by"]
     write(out / "s2_missing_in_repos.csv", cols, s2)
     write(out / "i2_missing_in_repos.csv", cols, i2)
@@ -331,9 +331,11 @@ def analyze(run_dir, cili_dir):
         except (subprocess.CalledProcessError, FileNotFoundError):
             return ""
     summary["sources"] = {"cili": head(cili_dir), "cili_concepts": len(cili),
-                          "wikidata_items": len(wd), "synsets": Counter(s["source"] for s in synsets.values())}
+                          "wikidata_items": len(wd), "synsets": len(synsets)}
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=dict), encoding="utf-8")
-    for k in ("links", "agreed", "s1", "i1", "s2", "i2", "s4", "consistency"):
+    for k in ("links", "agreed"):
+        print(f"{k:12} {summary[k]}")
+    for k in ("s1", "i1", "s2", "i2", "s4", "consistency"):
         print(f"{k:12} {dict(summary[k])}")
 
 

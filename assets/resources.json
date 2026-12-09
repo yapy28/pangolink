@@ -1,17 +1,92 @@
 [
-  {"kind": "Source data", "name": "Open English WordNet (english-wordnet)", "url": "https://github.com/globalwordnet/english-wordnet", "use": "WordNet synsets, their ILIs and their links to Wikidata"},
-  {"kind": "Source data", "name": "Open English Namenet (english-namenet)", "url": "https://github.com/globalwordnet/english-namenet", "use": "Names (people, places, species) and their links to Wikidata; moving into Open English WordNet"},
-  {"kind": "Source data", "name": "Collaborative Interlingual Index (cili)", "url": "https://github.com/globalwordnet/cili", "use": "Which ILIs exist, their status, and which ILI belongs to which WordNet 3.1 synset ID"},
-  {"kind": "Source data", "name": "Wikidata Query Service", "url": "https://query.wikidata.org/", "use": "Every Wikidata item carrying a synset ID or an ILI, and the constraint violations"},
-  {"kind": "Wikidata", "name": "WikiProject WordNet", "url": "https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet", "use": "The project page: goals, best practices, participants"},
-  {"kind": "Wikidata", "name": "P8814 · WordNet 3.1 Synset ID", "url": "https://www.wikidata.org/wiki/Property:P8814", "use": "The property for WordNet synset IDs"},
-  {"kind": "Wikidata", "name": "P5063 · Interlingual Index ID", "url": "https://www.wikidata.org/wiki/Property:P5063", "use": "The property for ILIs"},
-  {"kind": "Wikidata", "name": "P248 · stated in", "url": "https://www.wikidata.org/wiki/Property:P248", "use": "The reference on every statement we propose to add"},
-  {"kind": "Wikidata", "name": "Q142136596 · Open English WordNet", "url": "https://www.wikidata.org/wiki/Q142136596", "use": "Cited as the source of adds that come from WordNet's links"},
-  {"kind": "Wikidata", "name": "Q56317170 · Collaborative InterLingual Index", "url": "https://www.wikidata.org/wiki/Q56317170", "use": "Cited as the source of adds that come from CILI's table"},
-  {"kind": "Tools", "name": "QuickStatements", "url": "https://quickstatements.toolforge.org/", "use": "Runs the prepared adds and removals on Wikidata, after review"},
-  {"kind": "Tools", "name": "Toolforge", "url": "https://toolforge.org/", "use": "Wikimedia's hosting for tools; the PangoLink review app will run here (not live yet)"},
-  {"kind": "Tools", "name": "PangoLink code and data", "url": "https://github.com/yapy28/pangolink", "use": "Everything behind this dashboard"},
-  {"kind": "Documents", "name": "Proposing new ILIs (CILI)", "url": "https://github.com/globalwordnet/cili/blob/master/PROPOSING_ILIS.md", "use": "How WordNet synsets without an ILI get one"},
-  {"kind": "Documents", "name": "Moving Open English Namenet into Open English WordNet (english-wordnet #1403)", "url": "https://github.com/globalwordnet/english-wordnet/issues/1403", "use": "Why Namenet is shown separately for now"}
+ {
+  "kind": "Source data",
+  "name": "Open English WordNet (english-wordnet)",
+  "url": "https://github.com/globalwordnet/english-wordnet",
+  "use": "WordNet synsets, their ILIs and their links to Wikidata"
+ },
+ {
+  "kind": "Source data",
+  "name": "Open English Namenet (english-namenet)",
+  "url": "https://github.com/globalwordnet/english-namenet",
+  "use": "Names (people, places, species) and their links to Wikidata; part of OEWN since #1456 (name.*.yaml)"
+ },
+ {
+  "kind": "Source data",
+  "name": "Collaborative Interlingual Index (cili)",
+  "url": "https://github.com/globalwordnet/cili",
+  "use": "Which ILIs exist, their status, and which ILI belongs to which WordNet 3.1 synset ID"
+ },
+ {
+  "kind": "Source data",
+  "name": "Wikidata Query Service",
+  "url": "https://query.wikidata.org/",
+  "use": "Every Wikidata item carrying a synset ID or an ILI, and the constraint violations"
+ },
+ {
+  "kind": "Wikidata",
+  "name": "WikiProject WordNet",
+  "url": "https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet",
+  "use": "The project page: goals, best practices, participants"
+ },
+ {
+  "kind": "Wikidata",
+  "name": "P8814 \u00b7 WordNet 3.1 Synset ID",
+  "url": "https://www.wikidata.org/wiki/Property:P8814",
+  "use": "The property for WordNet synset IDs"
+ },
+ {
+  "kind": "Wikidata",
+  "name": "P5063 \u00b7 Interlingual Index ID",
+  "url": "https://www.wikidata.org/wiki/Property:P5063",
+  "use": "The property for ILIs"
+ },
+ {
+  "kind": "Wikidata",
+  "name": "P248 \u00b7 stated in",
+  "url": "https://www.wikidata.org/wiki/Property:P248",
+  "use": "The reference on every statement we propose to add"
+ },
+ {
+  "kind": "Wikidata",
+  "name": "Q142136596 \u00b7 Open English WordNet",
+  "url": "https://www.wikidata.org/wiki/Q142136596",
+  "use": "Cited as the source of adds that come from WordNet's links"
+ },
+ {
+  "kind": "Wikidata",
+  "name": "Q56317170 \u00b7 Collaborative InterLingual Index",
+  "url": "https://www.wikidata.org/wiki/Q56317170",
+  "use": "Cited as the source of adds that come from CILI's table"
+ },
+ {
+  "kind": "Tools",
+  "name": "QuickStatements",
+  "url": "https://quickstatements.toolforge.org/",
+  "use": "Runs the prepared adds and removals on Wikidata, after review"
+ },
+ {
+  "kind": "Tools",
+  "name": "Toolforge",
+  "url": "https://toolforge.org/",
+  "use": "Wikimedia's hosting for tools; the PangoLink review app will run here (not live yet)"
+ },
+ {
+  "kind": "Tools",
+  "name": "PangoLink code and data",
+  "url": "https://github.com/yapy28/pangolink",
+  "use": "Everything behind this dashboard"
+ },
+ {
+  "kind": "Documents",
+  "name": "Proposing new ILIs (CILI)",
+  "url": "https://github.com/globalwordnet/cili/blob/master/PROPOSING_ILIS.md",
+  "use": "How WordNet synsets without an ILI get one"
+ },
+ {
+  "kind": "Documents",
+  "name": "Moving Open English Namenet into Open English WordNet (english-wordnet #1403)",
+  "url": "https://github.com/globalwordnet/english-wordnet/issues/1403",
+  "use": "The issue that folded Namenet into OEWN (done via #1456)"
+ }
 ]

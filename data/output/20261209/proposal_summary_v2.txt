@@ -1,0 +1,51 @@
+
+======================================================================
+PROPOSAL GENERATION SUMMARY - v2
+======================================================================
+
+Run: 20261209
+
+P8814 (WordNet Synset ID) Violations:
+  Total:           1,972
+  Real Violations: 857
+  Auto-fix:        446 QuickStatements
+  Manual Review:   0
+  Valid (No Fix):  1,115
+  Unique Synsets:  415
+  QuickStatements: quickstatements/p8814_fixes_quickstatements.txt
+  Manual Review:   manual_review/p8814_manual_review.csv
+
+P5063 (ILI) Violations:
+  Total:           377
+  Real Violations: 147
+  Auto-fix:        71 QuickStatements
+  Manual Review:   0
+  Valid (No Fix):  230
+  Unique ILIs:     72
+  QuickStatements: quickstatements/p5063_fixes_quickstatements.txt
+  Manual Review:   manual_review/p5063_manual_review.csv
+
+======================================================================
+TOTALS:
+======================================================================
+  Total Violations:     2,349
+  Real Violations:     1,004
+  Auto-fixable:         517
+  Manual Review:        0
+  Valid (No Fix):       1,345
+
+======================================================================
+FILES GENERATED:
+======================================================================
+  quickstatements/p8814_fixes_quickstatements.txt
+  quickstatements/p5063_fixes_quickstatements.txt
+  manual_review/p8814_manual_review.csv
+  manual_review/p5063_manual_review.csv
+
+======================================================================
+NEXT STEPS:
+======================================================================
+1. Review the QuickStatements files for correctness
+2. Test a small batch on Wikidata
+3. Address manual review cases (if any)
+4. Submit bulk edits for auto-fixable violations

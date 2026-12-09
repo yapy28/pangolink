@@ -41,8 +41,6 @@ class ComparisonRow:
     qid_count_original: str
     multi_qid_original: str
     review_status_original: str
-    in_oewn: str
-    in_oenn: str
     entity_uri: str
     qid: str
     entity_label: str
@@ -65,14 +63,6 @@ class ComparisonRow:
     def is_join_found(self) -> bool:
         """Check if QID join was found."""
         return self.flag_qid_join_found == "1"
-    
-    def source(self) -> str:
-        """Determine source from flags."""
-        if self.in_oewn == "TRUE":
-            return "OEWN"
-        elif self.in_oenn == "TRUE":
-            return "OENN"
-        return "Unknown"
 
 
 @dataclass
@@ -123,8 +113,6 @@ def read_comparison_csv(filepath: Path) -> List[ComparisonRow]:
                     qid_count_original=row.get("qid_count_original", "").strip(),
                     multi_qid_original=row.get("multi_qid_original", "").strip(),
                     review_status_original=row.get("review_status_original", "").strip(),
-                    in_oewn=row.get("in_oewn", "").strip(),
-                    in_oenn=row.get("in_oenn", "").strip(),
                     entity_uri=row.get("entity_uri", "").strip(),
                     qid=row.get("qid", "").strip(),
                     entity_label=row.get("entity_label", "").strip(),
@@ -252,7 +240,6 @@ def verify_import(
                     "synset_id": new_row.synset_id,
                     "qid": new_row.qid_candidate,
                     "ili": new_row.ili,
-                    "source": new_row.source(),
                     "was_imported": was_imported
                 }
         
@@ -264,7 +251,6 @@ def verify_import(
                     "synset_id": old_row.synset_id,
                     "qid": old_row.qid_candidate,
                     "ili": old_row.ili,
-                    "source": old_row.source(),
                     "was_imported": was_imported
                 }
         
@@ -337,10 +323,9 @@ def print_verification_report(result: VerificationResult, import_statements: Lis
             synset = details.get("synset_id", "")
             qid = details.get("qid", "")
             ili = details.get("ili", "")
-            source = details.get("source", "")
             was_imported = details.get("was_imported", False)
             marker = " [IMPORTED]" if was_imported else ""
-            print(f"  {i+1:2d}. {synset} -> {qid} (ILI: {ili}, {source}){marker}")
+            print(f"  {i+1:2d}. {synset} -> {qid} (ILI: {ili}){marker}")
         if len(result.successfully_inserted) > 20:
             print(f"  ... and {len(result.successfully_inserted) - 20} more")
     
@@ -353,10 +338,9 @@ def print_verification_report(result: VerificationResult, import_statements: Lis
             synset = details.get("synset_id", "")
             qid = details.get("qid", "")
             ili = details.get("ili", "")
-            source = details.get("source", "")
             was_imported = details.get("was_imported", False)
             marker = " [WAS IMPORTED]" if was_imported else ""
-            print(f"  {i+1:2d}. {synset} -> {qid} (ILI: {ili}, {source}){marker}")
+            print(f"  {i+1:2d}. {synset} -> {qid} (ILI: {ili}){marker}")
         if len(result.still_missing) > 20:
             print(f"  ... and {len(result.still_missing) - 20} more")
     

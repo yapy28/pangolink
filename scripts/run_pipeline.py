@@ -5,7 +5,7 @@ Run the whole violation analysis, step by step or in one go.
 Stages (in order):
   fetch      pull the live P8814 / P5063 violations from Wikidata SPARQL   (network; off by default)
   classify   real error vs valid duplicate                                  categorize_all_final.py
-  crosscheck what english-wordnet / english-namenet say per group          crosscheck_sources.py (needs the local repos; off by default)
+  crosscheck what the source repo says per group                     crosscheck_sources.py (needs the local repos; off by default)
   proposals  keep / remove per group; human decisions win                   generate_proposals_v2.py
   dashboard  index.html (repo root, always the latest run)                  generate_dashboard.py
   sheet      data/output/<run>/review_sheet.xlsx for Google Sheets          export_review_sheet.py

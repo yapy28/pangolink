@@ -1,6 +1,6 @@
 # PangoLink: WordNet to Wikidata Mappings
 
-PangoLink checks every link between Open English WordNet / Open English Namenet and Wikidata, in both directions, and prepares the fixes. Nothing is edited on Wikidata automatically: every change is reviewed by people first, then run as a QuickStatements batch.
+PangoLink checks every link between Open English WordNet and Wikidata, in both directions, and prepares the fixes. Nothing is edited on Wikidata automatically: every change is reviewed by people first, then run as a QuickStatements batch.
 
 **[Open the PangoLink dashboard](https://yapy28.github.io/pangolink/)** — one self-contained page (`index.html` at the repo root, also works offline; the link never changes). It answers, for WordNet synset IDs ([P8814](https://www.wikidata.org/wiki/Property:P8814)) and Interlingual Index IDs ([P5063](https://www.wikidata.org/wiki/Property:P5063)):
 
@@ -29,9 +29,9 @@ pangolink/
 │   ├── analyze_goals.py                      # PangoLink checks, both directions: one result table per dashboard tab (goals/), CILI read here
 │   ├── build_comparison_table.py             # Builds verification comparison table from merged_mapped.csv and wikidata_wordnet_links.csv
 │   ├── categorize_all_final.py               # Final categorization with 100% coverage (0% REVIEW) for all violations
-│   ├── crosscheck_sources.py                 # Cross-checks every duplicate group against what english-wordnet / english-namenet say (read from a git ref, nothing checked out)
-│   ├── extract_yaml.py                       # Extracts synset entries with Wikidata mappings from OEWN/OENN YAML sources
-│   ├── fetch_violations.py                   # Queries Wikidata SPARQL for P5063/P8814 constraint violations, joins with OEWN/OENN data
+│   ├── crosscheck_sources.py                 # Cross-checks every duplicate group against what the source repo says (read from a git ref, nothing checked out)
+│   ├── extract_yaml.py                       # Extracts synset entries with Wikidata mappings from the OEWN YAML tree (names included since #1456)
+│   ├── fetch_violations.py                   # Queries Wikidata SPARQL for P5063/P8814 constraint violations, joins with OEWN data
 │   ├── fetch_wikidata.py                     # Queries Wikidata SPARQL endpoint to fetch all entities linked via P5063 (ILI) or P8814 (synset ID)
 │   ├── export_review_sheet.py                # Builds review_sheet.xlsx (one row per duplicate group) - the local round-trip, not the live sheet
 │   ├── export_review_workbook.py             # Builds pangolink_review.xlsx (every review list, one tab each) - live as the PangoLink Review Workbook
@@ -66,7 +66,7 @@ pangolink/
 
 This project provides a complete pipeline for:
 
-1. **Extracting** synset entries with Wikidata mappings from OEWN and OENN YAML sources
+1. **Extracting** synset entries with Wikidata mappings from the OEWN YAML tree
 2. **Comparing** these mappings against current Wikidata links to identify missing connections
 3. **Validating** mappings using deterministic match signals (synset ID, ILI, label, definition)
 4. **Generating** QuickStatements batch files for importing missing links into Wikidata
@@ -116,9 +116,9 @@ This project provides a complete pipeline for:
 ### Full refresh (PangoLink)
 
 ```bash
-# Upstream source repos, cloned once into scripts/data_sources/upstream/ (gitignored)
+# Upstream source repo, cloned once into scripts/data_sources/upstream/ (gitignored)
 python scripts/refresh_mappings.py --wordnet-repo scripts/data_sources/upstream/english-wordnet \
-    --namenet-repo scripts/data_sources/upstream/english-namenet --namenet-ref 12d0947 --run-dir data/output/<date>
+    --wordnet-ref upstream/main --run-dir data/output/<date>
 python scripts/run_pipeline.py --run-dir data/output/<date> --with fetch crosscheck   # violations, proposals, dashboard
 python scripts/analyze_goals.py data/output/<date>                                   # PangoLink checks (reads CILI)
 python scripts/generate_dashboard.py data/output/<date>
@@ -131,7 +131,7 @@ Requests to Wikidata go one at a time with a User-Agent and `maxlag` (see FINDIN
 ```
 1. Fetch violations:    fetch_violations.py → p5063_violations_from_wd.csv, p8814_violations_from_wd.csv
 2. Classify:             categorize_all_final.py → p*_violations_final.csv (real error vs valid duplicate)
-3. Source cross-check:   crosscheck_sources.py → source_crosscheck.csv (what english-wordnet / english-namenet say)
+3. Source cross-check:   crosscheck_sources.py → source_crosscheck.csv (what the source repo says)
 4. Proposals:            generate_proposals_v2.py → keep_decisions.csv, quickstatements/ (human decisions > source repos > heuristics)
 5. Dashboard:            generate_dashboard.py → index.html (repo root)
 6. Review sheet:         export_review_workbook.py → pangolink_review.xlsx → live as the PangoLink Review Workbook (https://docs.google.com/spreadsheets/d/10SdnHpZoFOwB46yjKAvMDLzP0uh0bOXwKVpy07zQ-ag/edit), collaborators fill in the yellow columns
