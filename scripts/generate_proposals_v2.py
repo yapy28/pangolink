@@ -269,14 +269,14 @@ def process_p8814_violations(source_picks, decisions, keep_log, seen_groups, mov
         for qd in qid_data_list:
             qid = qd['qid']
             if qid != keep_qid:
-                quickstatements.append(f"-{qid}|P8814|\"{synset_id}\"|S248|{keep_qid}")
+                quickstatements.append(f"-{qid}|P8814|\"{synset_id}\" /* keep {keep_qid} */")
     
     # Write QuickStatements file
     qs_file = QUICKSTATEMENTS_DIR / "p8814_fixes_quickstatements.txt"
     qs_file.parent.mkdir(parents=True, exist_ok=True)
     with open(qs_file, 'w') as f:
         f.write("# P8814 QuickStatements - Generated from violation analysis\n")
-        f.write('# Format: -QID|P8814|"synset_id"|S248|keep_qid\n')
+        f.write('# Format: -QID|P8814|"synset_id" /* keep keep_qid */ (a removal names the value; sources are for adds)\n')
         f.write("# Remove duplicate P8814 statements, keeping the canonical mapping\n\n")
         for qs in quickstatements:
             f.write(qs + "\n")
@@ -379,14 +379,14 @@ def process_p5063_violations(source_picks, decisions, keep_log, seen_groups, mov
         for qd in qid_data_list:
             qid = qd['qid']
             if qid != best_qid:
-                quickstatements.append(f"-{qid}|P5063|\"{ili}\"|S248|{best_qid}")
+                quickstatements.append(f"-{qid}|P5063|\"{ili}\" /* keep {best_qid} */")
     
     # Write QuickStatements file
     qs_file = QUICKSTATEMENTS_DIR / "p5063_fixes_quickstatements.txt"
     qs_file.parent.mkdir(parents=True, exist_ok=True)
     with open(qs_file, 'w') as f:
         f.write("# P5063 QuickStatements - Generated from violation analysis\n")
-        f.write('# Format: -QID|P5063|"ili"|S248|keep_qid\n')
+        f.write('# Format: -QID|P5063|"ili" /* keep keep_qid */ (a removal names the value; sources are for adds)\n')
         f.write("# Remove duplicate P5063 statements, keeping the canonical mapping\n\n")
         for qs in quickstatements:
             f.write(qs + "\n")

@@ -18,6 +18,7 @@ re-run the pipeline scripts, then re-run this one.
 import csv
 import glob
 import json
+import re
 import sys
 import zipfile
 from collections import Counter, defaultdict
@@ -66,16 +67,25 @@ def count_lines(path):
 
 
 def load_fixes(path):
-    """Parse '-QID|Pxxx|value[|S248|keep]' lines -> list of dicts (no keep part for decision-remove groups)."""
+    """Parse '-QID|Pxxx|"value"[ /* keep QID */]' lines -> list of dicts.
+
+    The trailing comment is optional (removals of whole groups carry no keep QID);
+    files written before the comment format used '|S248|keep' and still parse.
+    """
     fixes = []
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line.startswith("-Q"):
                 continue
+            keep = ""
+            m = re.search(r"/\*\s*keep\s+(Q\d+)\s*\*/", line)
+            if m:
+                keep = m.group(1)
+                line = line[:m.start()].strip()
             parts = line.split("|")
             fixes.append({"remove": parts[0][1:], "prop": parts[1], "value": parts[2].strip('"'),
-                          "keep": parts[4] if len(parts) > 4 else ""})
+                          "keep": keep or (parts[4] if len(parts) > 4 else "")})
     return fixes
 
 

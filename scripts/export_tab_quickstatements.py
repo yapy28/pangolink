@@ -22,6 +22,7 @@ Nothing in the file has been sent anywhere.
 Usage: python scripts/export_tab_quickstatements.py <run_dir>
 """
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -47,7 +48,7 @@ def existing_statements(qs_dir):
             continue
         with open(path, encoding="utf-8") as f:
             for line in f:
-                line = line.strip().strip('"')
+                line = re.sub(r"/\*.*?\*/", "", line).strip().strip('"')
                 if not line or line.startswith("#"):
                     continue
                 op = "-" if line.startswith("-") else "+"

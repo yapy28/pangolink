@@ -73,7 +73,7 @@ class ExportTabQuickStatementsTests(unittest.TestCase):
 
     def test_lines_already_prepared_elsewhere_are_left_out(self):
         (self.run / "quickstatements" / "p5063_fixes_quickstatements.txt").write_text(
-            '# header\n-Q1024025|P5063|"i99471"|S248|Q15709475\n')
+            '# header\n-Q1024025|P5063|"i99471" /* keep Q15709475 */\n')
         self.decide("i2", [["Q1024025", "i99471", "wrong on wikidata: remove", "", ""]])
         self.decide("s2", [["Q1024025", "11854218-n", "wrong on wikidata: remove", "", ""]])
         etq.main(self.run)

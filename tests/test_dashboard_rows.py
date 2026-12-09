@@ -61,16 +61,16 @@ class LoadFixesTests(unittest.TestCase):
         return tmp.name
 
     def test_kept_group_line_has_the_keep_qid(self):
-        fixes = gd.load_fixes(self.write_qs('-Q2|P8814|"s1"|S248|Q1\n'))
+        fixes = gd.load_fixes(self.write_qs('-Q2|P8814|"s1" /* keep Q1 */\n'))
         self.assertEqual(fixes, [{"remove": "Q2", "prop": "P8814", "value": "s1", "keep": "Q1"}])
 
     def test_remove_all_line_has_no_keep_part(self):
         fixes = gd.load_fixes(self.write_qs('-Q2|P8814|"s1"\n'))
         self.assertEqual(fixes, [{"remove": "Q2", "prop": "P8814", "value": "s1", "keep": ""}])
 
-    def test_unquoted_legacy_line_still_parses(self):
-        fixes = gd.load_fixes(self.write_qs("-Q2|P8814|s1\n"))
-        self.assertEqual(fixes, [{"remove": "Q2", "prop": "P8814", "value": "s1", "keep": ""}])
+    def test_legacy_source_suffix_still_parses(self):
+        fixes = gd.load_fixes(self.write_qs("-Q2|P8814|s1|S248|Q1\n"))
+        self.assertEqual(fixes, [{"remove": "Q2", "prop": "P8814", "value": "s1", "keep": "Q1"}])
 
     def test_comments_and_blank_lines_are_skipped(self):
         self.assertEqual(gd.load_fixes(self.write_qs("# header\n\n")), [])
