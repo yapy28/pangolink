@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """
-PangoLink review workbook: every review list of the dashboard in one .xlsx, one sheet tab per list,
-for a first look in Google Sheets (File -> Import -> Upload, as a NEW spreadsheet).
+PangoLink review workbook: every review list of the dashboard in one .xlsx, one sheet tab per list.
+Live as the Google Sheet "PangoLink Review Workbook"
+(https://docs.google.com/spreadsheets/d/10SdnHpZoFOwB46yjKAvMDLzP0uh0bOXwKVpy07zQ-ag/edit), linked
+from the dashboard header; after regenerating, refresh it with File -> Import -> Upload -> Replace
+spreadsheet.
 
 Tab names, statuses and the draft decisions come from assets/review.json, the same file the
 dashboard (and later the review app) reads. Rows needing a decision come first. Only the yellow
-columns (Decision, Target, Note) are for reviewers. Decisions already taken in the current review
-sheet are prefilled on the "Synsets on several QIDs" / "ILIs on several QIDs" tabs.
+columns (Decision, Target, Note) are for reviewers. Decisions already imported (manual_review/) are
+prefilled in every tab's yellow columns, so a re-uploaded workbook never loses them.
 
-This workbook is not imported anywhere yet: it is for agreeing what the review looks like.
+Every tab's Decision / Target / Note columns are imported by import_decisions.py (CI pulls the live
+sheet every 6 hours): the two duplicate-group tabs into manual_review/decisions.csv, the others into
+their own manual_review/<tab>_decisions.csv (scripts/tab_decisions.py; today only "don't add" and
+"both fine" change anything beyond the dashboard's decided counts).
 
 Usage:
     python scripts/export_review_workbook.py [data/output/<run>]
@@ -28,6 +34,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export_review_sheet import build_groups, freeze_zip_dates  # noqa: E402
+import tab_decisions  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 REVIEW = json.loads((BASE_DIR / "assets" / "review.json").read_text(encoding="utf-8"))["tabs"]
@@ -88,6 +95,7 @@ def sheet(wb, tab, columns, data):
 
 def build(run_dir):
     g = run_dir / "goals"
+    tdec = tab_decisions.load(run_dir)  # decisions already imported, prefilled below
     wb = Workbook()
     readme = wb.active
     readme.title = "Read me"
@@ -99,7 +107,8 @@ def build(run_dir):
             m, label, action = status(tab, r["status"])
             data.append((m, [label, action, r["synset_id"]] + ([r["ili"]] if ili else []) +
                          [r["members"], r["definition"], SRC.get(r["source"], r["source"]), qid(r["qid"]), r["label"],
-                          r["description"], r["wd_ids"].replace("|", ", "), r["other_items"].replace("|", ", ")], None))
+                          r["description"], r["wd_ids"].replace("|", ", "), r["other_items"].replace("|", ", ")],
+                         tdec[tab].get((r["source"], r["synset_id"]))))
         cols = [("Synset ID", 13, ""), *([("ILI", 10, "")] if ili else []), ("Words", 28, ""), ("Definition", 45, ""),
                 ("From", 20, ""), ("QID", 12, "The item WordNet links the synset to"), ("Label", 22, ""),
                 ("Description", 30, ""), ("Item already has", 16, ""), ("Already on", 18, "Other items carrying the ID")]
@@ -110,7 +119,8 @@ def build(run_dir):
         for r in rows(g / fname):
             m, label, action = status(tab, r["status"])
             data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"]] + ([r["ili"]] if ili else []) +
-                         [r["synset_id"], r["members"], r["definition"], qid(r["repo_qids"])], None))
+                         [r["synset_id"], r["members"], r["definition"], qid(r["repo_qids"])],
+                         tdec[tab].get((r["qid"], r["synset_id"] if tab == "s2" else r["ili"]))))
         cols = [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""), *([("ILI on the item", 12, "")] if ili else []),
                 ("Synset ID", 13, ""), ("Words", 28, ""), ("Definition", 45, ""), ("WordNet links it to", 14, "")]
         counts[tab] = sheet(wb, tab, cols, data)
@@ -120,11 +130,15 @@ def build(run_dir):
         for x in build_groups(run_dir):
             if x["prop"] != prop:
                 continue
-            decided = x["action"] in ("keep one", "keep all", "remove all")
+            decided = x["action"] in ("keep one", "keep all", "remove all", "move to another qid")
             m = "needs" if x["weak"] or x["action"] == "decide later" else ("decided" if decided else "wrong")
-            label = "Decided by a reviewer" if decided else ("Weak proposal" if x["weak"] else "Proposal")
-            data.append((m, [label, x["reason"], x["value"], x["mem"], x["sdef"], x["items"], x["source"]],
-                         (x["action"], x["keep_qid"] if x["action"] == "keep one" else "", x["note"])))
+            # decided rows: Status carries the decision itself, What to do its note (Marker already says
+            # "Decided by a reviewer"); proposals keep who made the call and the evidence behind it
+            label = {"move to another qid": "move to another QID"}.get(x["action"], x["action"]) if decided \
+                else ("Weak proposal" if x["weak"] else "Proposal")
+            what = x["note"] if decided else x["reason"]
+            data.append((m, [label, what, x["value"], x["mem"], x["sdef"], x["items"], x["source"]],
+                         (x["action"], x["keep_qid"] if x["action"] in ("keep one", "move to another qid") else "", x["note"])))
         cols = [("Synset ID" if prop == "P8814" else "ILI", 13, ""), ("Words", 28, ""), ("Definition", 45, ""),
                 ("Wikidata items", 60, "Every item carrying the ID; KEEP / REMOVE is the current proposal"),
                 ("WordNet says", 20, "The QID WordNet itself links")]
@@ -139,7 +153,8 @@ def build(run_dir):
             m, label, action = status("s4", rs[0]["status"])
             ids = "\n".join(f'{r["synset_id"]}  {r["members"]}{"  [suggest " + r["suggest"] + "]" if r["suggest"] else ""}'
                             f'{"  [also on another QID]" if r["also_in_s3"] else ""}' for r in rs)
-            data.append((m, [label, action, qid(q), rs[0]["label"], rs[0]["description"], len(rs), ids], None))
+            data.append((m, [label, action, qid(q), rs[0]["label"], rs[0]["description"], len(rs), ids],
+                         tdec["s4"].get((q,))))
         counts["s4"] = sheet(wb, "s4", [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""),
                                         ("IDs", 6, ""), ("Its synset IDs", 70, "")], data)
 
@@ -150,7 +165,8 @@ def build(run_dir):
                 by[r["qid"]][r["ili"]] = r
         data = [("needs", ["Item has several ILIs", "Decide which ILI fits the item", qid(q), next(iter(v.values()))["wikidata_label"],
                            next(iter(v.values()))["wikidata_description"], len(v),
-                           "\n".join(f'{i}  {r["synset_members"]}' for i, r in v.items())], None) for q, v in by.items()]
+                           "\n".join(f'{i}  {r["synset_members"]}' for i, r in v.items())], tdec["i4"].get((q,)))
+                for q, v in by.items()]
         counts["i4"] = sheet(wb, "i4", [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""), ("ILIs", 6, ""),
                                         ("Its ILIs", 70, "")], data)
 
@@ -160,7 +176,7 @@ def build(run_dir):
             m, label, action = status("con", r["status"])
             data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"], r["p8814"].replace("|", ", "),
                              r["p5063"].replace("|", ", "), r["cili_ili_for_p8814"].replace("|", ", "),
-                             r["cili_synset_for_p5063"].replace("|", ", ")], None))
+                             r["cili_synset_for_p5063"].replace("|", ", ")], tdec["con"].get((r["qid"],))))
         counts["con"] = sheet(wb, "con", [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""),
                                           ("Synset ID on item", 14, ""), ("ILI on item", 12, ""),
                                           ("CILI: ILI for that synset ID", 16, ""), ("CILI: synset ID for that ILI", 16, "")], data)
@@ -177,7 +193,7 @@ def build(run_dir):
                for rel, x in summary["relations"].items()}
         data = [("needs", ["Not linked on Wikidata", "Decide whether Wikidata should state it", names[p["relation"]],
                            qid(p["from_qid"]), p["from_words"].split("|")[0], qid(p["to_qid"]), p["to_words"].split("|")[0],
-                           top[p["relation"]]], None)
+                           top[p["relation"]]], tdec["rel"].get((p["from_qid"], p["relation"], p["to_qid"])))
                 for p in rows(rdir / "pairs.csv") if (p["from_qid"], p["to_qid"]) not in linked]
         counts["rel"] = sheet(wb, "rel", [("WordNet relation", 18, ""), ("A", 12, ""), ("A is", 24, ""), ("B", 12, ""),
                                           ("B is", 24, ""), ("Wikidata usually links such pairs with", 40,

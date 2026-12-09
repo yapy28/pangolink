@@ -31,7 +31,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 REASON = {
     "source": "Source repos name it", "decision": "Human decision: keep one", "decision_leave": "Human decision: keep all",
-    "decision_remove": "Human decision: remove all",
+    "decision_remove": "Human decision: remove all", "decision_move": "Human decision: moved to another QID",
     "defer": "Human decision: decide later", "members_note": "Label is in synset members", "similarity_note": "Best similarity score",
     "label_in_members": "Label is in synset members", "label_in_definition": "Label appears in definition",
     "score": "Best label/definition score", "score_tie": "Tie - no clear winner", "fallback": "No evidence (first listed)",
@@ -122,7 +122,8 @@ def build_groups(run_dir):
                 "items": lines(rs, value),
                 "source": ", ".join(first["src"]) if first["src"] else "(no QID in source repos)",
                 "reason": REASON.get(first["reason"], first["reason"]) + (f' - {first["dnote"]}' if first["dnote"] else ""),
-                "weak": "YES" if any(r["rev"] for r in rs) and d.get("action") not in ("keep one", "keep all", "remove all") else "",
+                "weak": "YES" if any(r["rev"] for r in rs) and d.get("action") not in
+                    ("keep one", "keep all", "remove all", "move to another qid") else "",
                 "action": d.get("action", ""), "keep_qid": d.get("keep_qid") or keep, "note": d.get("note", ""),
             })
     return groups

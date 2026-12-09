@@ -2,6 +2,11 @@
 
 Finished work, newest first: `- YYYY-MM-DD: what (link/commit)`.
 
+- 2026-12-09: Review sheet live, connected to the dashboard and CI
+  - The review workbook (`export_review_workbook.py`) is live as the Google Sheet "PangoLink Review Workbook" (docs.google.com/spreadsheets/d/10SdnHpZoFOwB46yjKAvMDLzP0uh0bOXwKVpy07zQ-ag/edit), linked from the dashboard header; sharing: anyone with the link can edit
+  - `import_decisions.py` reads every review tab: the two duplicate-group tabs into manual_review/decisions.csv, the others into their own manual_review/<tab>_decisions.csv (new scripts/tab_decisions.py); verified end to end against the live sheet (18/18 group decisions, all 10 tabs, tab titles matched without punctuation)
+  - The dashboard marks decided rows (per-row counts on the overview card, decision pills in the tab tables) and "don't add" / "both fine" pull the row's prepared QuickStatements add (verified: the i1 add file dropped 7369 -> 7368); the review workbook prefills imported decisions in every tab
+  - Docs point at the live sheet everywhere: WORKFLOW.md (CI section, review route), README.md, TODO.md, docs/INTERACTIVE_PLAN.md
 - 2026-11-26: Folded `docs/WORKFLOW.md` into the live docs; session notes taken out of the repo (gitignored, kept local)
   - Lineage table and the "adding new mappings" plan now live in `README.md`; open items moved to `TODO.md`
   - Round-one state, preserved here: 2,354 statements = 1,351 valid + 488 keep + 515 remove; source cross-check confirmed 192 of 416 P8814 groups, flipped 52 removal lines that contradicted the source, and flagged 44 of 72 P5063 keeps as weak (tie / no evidence); 84% of flagged statements pre-date the import, 158 involve statements our import asserted

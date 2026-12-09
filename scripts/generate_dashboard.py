@@ -25,6 +25,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tab_decisions  # noqa: E402
 from generate_proposals_v2 import WEAK_REASONS  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -123,7 +124,7 @@ def qs_line(qid, prop, value, remove=False, stated_in=None):
     return f'{"-" if remove else ""}{qid}|{prop}|"{value}"' + (f"|S248|{stated_in}" if stated_in else "")
 
 
-def load_goals(run_dir, fixes):
+def load_goals(run_dir, fixes, tdec):
     """Per-tab results from analyze_goals.py, with words/definitions and labels stored once
     (SY: synset -> [members, definition, ili, source], IT: qid -> [label, description]).
     Also writes the tab outputs and a bulk zip to goals/outputs/. None when the analysis has not run."""
@@ -146,38 +147,57 @@ def load_goals(run_dir, fixes):
         for r in load_csv(gdir / fname):
             syn(r["synset_id"], r["members"], r["definition"], r["ili"], r["source"])
             item(r["qid"], r["label"], r["description"])
-            rows.append({"st": r["status"], "sid": r["synset_id"], "q": r["qid"], "src": r["source"], "ili": r["ili"],
-                         "wd": r["wd_ids"], "oth": r["other_items"], "rt": r["redirect_to"], "sup": r["superseded_by"]})
+            row = {"st": r["status"], "sid": r["synset_id"], "q": r["qid"], "src": r["source"], "ili": r["ili"],
+                   "wd": r["wd_ids"], "oth": r["other_items"], "rt": r["redirect_to"], "sup": r["superseded_by"]}
+            d = tdec[tab].get((r["source"], r["synset_id"]))
+            if d:
+                row["dec"] = d
+            rows.append(row)
         out[tab] = rows
     for tab, fname in (("s2", "s2_missing_in_repos.csv"), ("i2", "i2_missing_in_repos.csv")):
         rows = []
         for r in load_csv(gdir / fname):
             syn(r["synset_id"], r["members"], r["definition"], r.get("ili", ""), r["source"])
             item(r["qid"], r["label"], r["description"])
-            rows.append({"st": r["status"], "q": r["qid"], "sid": r["synset_id"], "ili": r.get("ili", ""),
-                         "src": r["source"], "rq": r["repo_qids"], "sup": r.get("superseded_by", "")})
+            row = {"st": r["status"], "q": r["qid"], "sid": r["synset_id"], "ili": r.get("ili", ""),
+                   "src": r["source"], "rq": r["repo_qids"], "sup": r.get("superseded_by", "")}
+            d = tdec[tab].get((r["qid"], r["synset_id"] if tab == "s2" else r.get("ili", "")))
+            if d:
+                row["dec"] = d
+            rows.append(row)
         out[tab] = rows
     s4 = {}
     for r in load_csv(gdir / "s4_one_item_many_synsets.csv"):
         syn(r["synset_id"], r["members"], r["definition"])
         item(r["qid"], r["label"], r["description"])
-        s4.setdefault(r["qid"], {"st": r["status"], "q": r["qid"], "ids": []})["ids"].append(
-            [r["synset_id"], r["name_match"], r["suggest"], r["stale"], r["also_in_s3"]])
+        g = s4.setdefault(r["qid"], {"st": r["status"], "q": r["qid"], "ids": []})
+        g["ids"].append([r["synset_id"], r["name_match"], r["suggest"], r["stale"], r["also_in_s3"]])
+        d = tdec["s4"].get((r["qid"],))  # one decision per item, shown on every row of the item
+        if d:
+            g["dec"] = d
     out["s4"] = list(s4.values())
     out["con"] = []
     for r in load_csv(gdir / "consistency.csv"):
         item(r["qid"], r["label"], r["description"])
-        out["con"].append({"st": r["status"], "q": r["qid"], "s": r["p8814"], "i": r["p5063"],
-                           "es": r["cili_ili_for_p8814"], "ei": r["cili_synset_for_p5063"], "m": r["multi"]})
+        row = {"st": r["status"], "q": r["qid"], "s": r["p8814"], "i": r["p5063"],
+               "es": r["cili_ili_for_p8814"], "ei": r["cili_synset_for_p5063"], "m": r["multi"]}
+        d = tdec["con"].get((r["qid"],))
+        if d:
+            row["dec"] = d
+        out["con"].append(row)
 
     # outputs: one file per tab, plus a zip of all of them
     odir = gdir / "outputs"
     odir.mkdir(exist_ok=True)
     files = {
-        "s1_add_p8814.txt": [qs_line(r["q"], "P8814", r["sid"], stated_in=OEWN_ITEM) for r in out["s1"] if r["st"] == "add"],
-        "i1_add_p5063.txt": [qs_line(r["q"], "P5063", r["ili"], stated_in=OEWN_ITEM) for r in out["i1"] if r["st"] == "add"],
-        "consistency_add.txt": [qs_line(r["q"], "P5063", r["es"], stated_in=CILI_ITEM) for r in out["con"] if r["st"] == "add_ili"]
-                               + [qs_line(r["q"], "P8814", r["ei"], stated_in=CILI_ITEM) for r in out["con"] if r["st"] == "add_synset_id"],
+        "s1_add_p8814.txt": [qs_line(r["q"], "P8814", r["sid"], stated_in=OEWN_ITEM) for r in out["s1"]
+                             if r["st"] == "add" and not (r.get("dec") and r["dec"][0] in tab_decisions.VETOES["s1"])],
+        "i1_add_p5063.txt": [qs_line(r["q"], "P5063", r["ili"], stated_in=OEWN_ITEM) for r in out["i1"]
+                             if r["st"] == "add" and not (r.get("dec") and r["dec"][0] in tab_decisions.VETOES["i1"])],
+        "consistency_add.txt": [qs_line(r["q"], "P5063", r["es"], stated_in=CILI_ITEM) for r in out["con"]
+                                if r["st"] == "add_ili" and not (r.get("dec") and r["dec"][0] in tab_decisions.VETOES["con"])]
+                               + [qs_line(r["q"], "P8814", r["ei"], stated_in=CILI_ITEM) for r in out["con"]
+                                  if r["st"] == "add_synset_id" and not (r.get("dec") and r["dec"][0] in tab_decisions.VETOES["con"])],
         "s3_i3_removals.txt": [qs_line(f["remove"], f["prop"], f["value"], remove=True) for f in fixes],
     }
     outputs = []
@@ -228,7 +248,7 @@ def load_resources(versions, goals):
     return items
 
 
-def load_relations(run_dir):
+def load_relations(run_dir, tdec):
     """The relations study (study_relations.py): per relation, how Wikidata already links the pairs,
     plus every pair with the statements found. None when the study has not run."""
     rdir = run_dir / "relations"
@@ -242,6 +262,10 @@ def load_relations(run_dir):
     pairs = [[rels.index(r["relation"]), r["from_qid"], r["to_qid"], r["from_words"].split("|")[0],
               r["to_words"].split("|")[0], " ".join(sorted(set(found.get((r["from_qid"], r["to_qid"]), []))))]
              for r in load_csv(rdir / "pairs.csv")]
+    for p in pairs:  # a reviewer decision appends [action, target, note] to its pair
+        d = tdec["rel"].get((p[1], rels[p[0]], p[2]))
+        if d:
+            p.append(d)
     return {"summary": summary, "rels": rels, "pairs": pairs}
 
 
@@ -339,6 +363,9 @@ def main(run_dir=None):
     rows5063 = build_rows(p5063_unique, fix5063, "ili", "P5063", crosscheck, reasons, dnotes)
     for r, v in zip(rows5063, p5063_unique):
         r["vt"] = "+".join(sorted(types[(v["qid"], v["ili"])]))
+        d = tab_decisions.load(OUTPUT_DIR)["i4"].get((r["q"],))  # i4 decisions are per item
+        if d:
+            r["dec"] = d
 
     # ---- Reconciliation -------------------------------------------------------------------
     def tally(rows):
@@ -383,6 +410,7 @@ def main(run_dir=None):
         ("p5063_violations_from_wd.csv", "P5063 raw SPARQL violations + synset data"),
         ("quickstatements/p8814_fixes_quickstatements.txt", "P8814 removals (original format, see Fixes tab)"),
         ("quickstatements/p5063_fixes_quickstatements.txt", "P5063 removals (original format, see Fixes tab)"),
+        ("quickstatements/moves.txt", "Adds for 'move to another QID' decisions: the value moves to the reviewer's target item"),
         ("source_crosscheck.csv", "What english-wordnet / english-namenet say for every duplicate group"),
         ("keep_decisions.csv", "Which QID is kept per group, and why (source / members / similarity / tie / fallback)"),
         ("manual_review/decisions.csv", "Human decisions per duplicate group (keep one / keep all / remove all / decide later); generate_proposals_v2.py consumes them"),
@@ -409,13 +437,14 @@ def main(run_dir=None):
         "mappings": mapping_data["rows"] if mapping_data else [],
         "mstats": mapping_data["meta"] if mapping_data else {},
         "labels": CATEGORY_LABELS,
-        "goals": load_goals(OUTPUT_DIR, fix8814 + fix5063),
+        "goals": load_goals(OUTPUT_DIR, fix8814 + fix5063, tab_decisions.load(OUTPUT_DIR)),
         "icon": (BASE_DIR / "assets" / "pangolink.svg").read_text(encoding="utf-8"),
         "review": json.loads((BASE_DIR / "assets" / "review.json").read_text(encoding="utf-8")),
         "tab_icon": (BASE_DIR / "assets" / "pangolink-tab.svg").read_text(encoding="utf-8"),  # solid: readable at 16 px
         "versions": json.loads((OUTPUT_DIR / "sources.json").read_text()) if (OUTPUT_DIR / "sources.json").exists() else {},
         "decided": Counter(r["action"] for r in load_csv(OUTPUT_DIR / "manual_review" / "decisions.csv")
                            if r.get("action")) if (OUTPUT_DIR / "manual_review" / "decisions.csv").exists() else {},
+        "vetoes": {t: sorted(v) for t, v in tab_decisions.VETOES.items()},
         "stats": {"p8814": s8814, "p5063": s5063, "p5063_raw": len(p5063_raw), "review_rows": review_rows,
                   "manual_extra": manual_extra, "data_date": data_date,
                   "run_rel": OUTPUT_DIR.resolve().relative_to(BASE_DIR).as_posix(),
@@ -436,7 +465,7 @@ def main(run_dir=None):
         f["klab"] = (lookup.get((f["prop"], f["keep"], f["value"])) or {}).get("lab", "")
 
     payload["resources"] = load_resources(payload["versions"], payload["goals"])
-    payload["relations"] = load_relations(OUTPUT_DIR)
+    payload["relations"] = load_relations(OUTPUT_DIR, tab_decisions.load(OUTPUT_DIR))
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = TEMPLATE.replace("/*__DATA__*/null", blob)
     DASHBOARD_PATH.write_text(html, encoding="utf-8")
@@ -677,7 +706,7 @@ const srcFilters = [{k:'se',label:'Source: any',opts:() => Object.entries(SE),ge
   {k:'reason',label:'Reason: any',opts:() => Object.entries(REASON),get:r=>r.reason}];
 const roleOpts = () => [['remove','Remove'],['keep','Keep (canonical)'],['valid','Valid (no fix)']];
 const REASON = {source:'WordNet names it', decision:'Human decision: keep one', decision_leave:'Human decision: keep all',
-  decision_remove:'Human decision: remove all', defer:'Human decision: decide later', members_note:'Label is in synset members', similarity_note:'Best similarity score',
+  decision_remove:'Human decision: remove all', decision_move:'Human decision: moved to another QID', defer:'Human decision: decide later', members_note:'Label is in synset members', similarity_note:'Best similarity score',
   label_in_members:'Label is in synset members', label_in_definition:'Label appears in definition', score:'Best label/definition score',
   score_tie:'Tie — no clear winner', fallback:'No evidence (first listed)'};
 const WEAK = new Set(['score_tie','fallback']);
@@ -701,7 +730,7 @@ const violationCols = (extra = []) => [
   {grp:'wn', k:'se', label:'WordNet says', cls:'wide', render:srcCell, text:r => SE[r.se]+' '+r.src.map(q => (LAB[q]||'')+' '+q).join(' ')},
   {grp:'an', k:'cat', label:'Category', cls:'cat', render:r => esc(catLabel(r.cat)), text:r => catLabel(r.cat)},
   {grp:'an', k:'role', label:'Verdict', render:rolePill, text:r => ROLE[r.role]},
-  {grp:'an', k:'rev', label:'Needs review?', render:revPill, text:r => r.rev ? 'review' : '', sortKey:r => -r.rev},
+  {grp:'an', k:'rev', label:'Needs review?', render:r => revPill(r) + (r.dec ? ' ' + decPill(r) : ''), text:r => (r.rev ? 'review ' : '') + (r.dec ? r.dec[0] : ''), sortKey:r => -r.rev},
   {grp:'an', k:'reason', label:'Why this keep', cls:'wide', render:reasonCell, text:r => REASON[r.reason] || ''},
   {grp:'an', k:'keep', label:'Proposed fix', cls:'wide', render:decisionCell, text:r => decisionCell(r).replace(/<[^>]+>/g, ''), sortKey:r => r.keep},
   {grp:'an', k:'conf', label:'Conf.', sortKey:r => +r.conf},
@@ -747,6 +776,7 @@ const REVIEW = D.review.tabs;
 const ST = Object.fromEntries(Object.entries(REVIEW).map(([k, v]) => [k, v.statuses]));
 const MARK = {good:['✓ Good','valid'], fine:['✓ Fine as it is','valid'], needs:['⚠ Needs a decision','unresolved'], wrong:['✗ Wrong','remove']};
 const stPill = (tab, st) => { const s = ST[tab][st] || [st, 'needs']; return `<span class="pill ${MARK[s[1]][1]}">${esc(s[0])}</span>`; };
+const decPill = r => r.dec ? `<span class="pill valid" title="${esc(r.dec[2] || '')}">✓ ${esc(r.dec[0])}${r.dec[1] ? ' → ' + esc(r.dec[1]) : ''}</span>` : '';
 const stFilter = tab => ({k:'st', label:'Status: any', opts:() => Object.entries(ST[tab]).filter(([k]) => G[tab].some(r => r.st === k)).map(([k, v]) => [k, v[0]]), get:r => r.st});
 const srcFilter = {k:'src', label:'From: any', opts:() => Object.entries(SRC), get:r => r.src};
 const MERGE_NOTE = '<div class="note">Open English WordNet and Open English Namenet are shown separately until Namenet moves into WordNet (<a href="https://github.com/globalwordnet/english-wordnet/issues/1403" target="_blank" rel="noopener">english-wordnet #1403</a>).</div>';
@@ -788,7 +818,7 @@ function goalTab(el, tab, cfg) {
   el.innerHTML = `<div class="card"><h2>${esc(tabTitle(tab))}</h2><p class="q">${cfg.question}</p>${cfg.note || ''}
     ${goodBad(tab, cfg.good, G[tab], cfg.ex)}${chips(tab, G[tab])}<div class="toolbar">${cfg.downloads || ''}</div><div id="t-${tab}"></div></div>`;
   const order = Object.keys(ST[tab]);  // statuses in the order they are listed in ST
-  const t = makeTable($('#t-' + tab, el), {rows:G[tab], cols:[{k:'st', label:'Status', render:r => stPill(tab, r.st), text:r => (ST[tab][r.st] || [r.st])[0],
+  const t = makeTable($('#t-' + tab, el), {rows:G[tab], cols:[{k:'st', label:'Status', render:r => stPill(tab, r.st) + (r.dec ? ' ' + decPill(r) : ''), text:r => (ST[tab][r.st] || [r.st])[0] + (r.dec ? ' ' + r.dec[0] : ''),
       sortKey:r => order.indexOf(r.st)}, ...cfg.cols],
     filters:[stFilter(tab), ...(cfg.filters || [])], limit:500, sort:0});
   el.addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) t.setFilter('st', b.dataset.st); });
@@ -891,20 +921,30 @@ function overview(el) {
   const A = GS.agreed, L = GS.links, agreed = sum(A), links = sum(L);
   const n = (tab, keys) => keys ? keys.reduce((a, k) => a + ((GS[tab] || {})[k] || 0), 0) : sum(GS[tab]);
   const dec = sum(D.decided), fixesN = D.fixes.length;
-  const needs = tab => G[tab].filter(r => (ST[tab][r.st] || [, 'needs'])[1] === 'needs').length;
+  const movesN = (D.files.find(f => f.path === 'quickstatements/moves.txt') || {}).lines || 0;
+  /* decisions from the review workbook's tabs: what reviewers decided; D.vetoes lists the decisions
+     that pull a row's prepared QuickStatements add (scripts/tab_decisions.py) */
+  const decidedN = tab => G[tab].filter(r => r.dec && r.dec[0] !== 'decide later').length;
+  const waitingN = tab => G[tab].filter(r => (ST[tab][r.st] || [, 'needs'])[1] === 'needs' && (!r.dec || r.dec[0] === 'decide later')).length;
+  const vetoedN = (tab, sts) => G[tab].filter(r => sts.includes(r.st) && r.dec && (D.vetoes[tab] || []).includes(r.dec[0])).length;
+  const i4decided = new Set(i4rows.filter(r => r.dec && r.dec[0] !== 'decide later').map(r => r.q)).size;
+  const i4waiting = new Set(i4rows.filter(r => !r.dec || r.dec[0] === 'decide later').map(r => r.q)).size;
+  const relP = D.relations ? D.relations.pairs : [];
+  const relDec = relP.filter(p => p[6] && p[6][0] !== 'decide later').length;
+  const relWait = relP.filter(p => !p[6] || p[6][0] === 'decide later').length;
   const unit = (id, v, what) => `<td class="num"><a href="#${id}" data-show="${id}">${fmt(v)}</a> <span class="muted">${what}</span></td>`;
   const dash = '<td class="num muted">–</td>', num = v => `<td class="num">${fmt(v)}</td>`;
   const rows = [
-    [`Links WordNet has that Wikidata is missing`, unit('s1', G.s1.length, 'links'), unit('i1', G.i1.length, 'links'), num(needs('s1') + needs('i1')), dash, num(n('s1', ['add']) + n('i1', ['add']))],
-    [`Links Wikidata has that WordNet is missing`, unit('s2', G.s2.length, 'links'), unit('i2', G.i2.length, 'links'), num(needs('s2') + needs('i2')), dash, dash],
-    [`One WordNet ID on several Wikidata items`, unit('s3', groupsOf(s3rows, r => r.sid), 'synsets'), unit('i3', groupsOf(i3rows, r => r.ili), 'ILIs'), num(new Set(reviewRows.map(r => r.prop + (r.prop === 'P5063' ? r.ili : r.sid))).size), num(dec), num(fixesN)],
-    [`Several WordNet IDs on one Wikidata item`, unit('s4', G.s4.length, 'items'), unit('i4', groupsOf(i4rows, r => r.q), 'items'), num(needs('s4') + groupsOf(i4rows, r => r.q)), dash, dash],
-    [`Wikidata items whose synset ID and ILI don't match`, `<td class="num" colspan="2"><a href="#con" data-show="con">${fmt(G.con.length)}</a> <span class="muted">items, out of ${fmt(GS.sources.wikidata_items)} that carry either ID</span></td>`, num(needs('con')), dash, num(n('consistency', ['add_ili','add_synset_id']))],
-    [`WordNet relations as Wikidata statements`, D.relations ? `<td class="num" colspan="2"><a href="#rel" data-show="rel">${fmt(D.relations.pairs.length)}</a> <span class="muted">pairs studied, ${fmt(D.relations.pairs.filter(p => !p[5]).length)} not linked yet</span></td><td colspan="3" class="muted">study only</td>` : `<td colspan="5" class="muted"><a href="#rel" data-show="rel">study not started</a></td>`],
+    [`Links WordNet has that Wikidata is missing`, unit('s1', G.s1.length, 'links'), unit('i1', G.i1.length, 'links'), num(waitingN('s1') + waitingN('i1')), num(decidedN('s1') + decidedN('i1')), num(n('s1', ['add']) + n('i1', ['add']) - vetoedN('s1', ['add']) - vetoedN('i1', ['add']))],
+    [`Links Wikidata has that WordNet is missing`, unit('s2', G.s2.length, 'links'), unit('i2', G.i2.length, 'links'), num(waitingN('s2') + waitingN('i2')), num(decidedN('s2') + decidedN('i2')), dash],
+    [`One WordNet ID on several Wikidata items`, unit('s3', groupsOf(s3rows, r => r.sid), 'synsets'), unit('i3', groupsOf(i3rows, r => r.ili), 'ILIs'), num(new Set(reviewRows.map(r => r.prop + (r.prop === 'P5063' ? r.ili : r.sid))).size), num(dec), num(fixesN + movesN)],
+    [`Several WordNet IDs on one Wikidata item`, unit('s4', G.s4.length, 'items'), unit('i4', groupsOf(i4rows, r => r.q), 'items'), num(waitingN('s4') + i4waiting), num(decidedN('s4') + i4decided), dash],
+    [`Wikidata items whose synset ID and ILI don't match`, `<td class="num" colspan="2"><a href="#con" data-show="con">${fmt(G.con.length)}</a> <span class="muted">items, out of ${fmt(GS.sources.wikidata_items)} that carry either ID</span></td>`, num(waitingN('con')), num(decidedN('con')), num(n('consistency', ['add_ili','add_synset_id']) - vetoedN('con', ['add_ili','add_synset_id']))],
+    [`WordNet relations as Wikidata statements`, D.relations ? `<td class="num" colspan="2"><a href="#rel" data-show="rel">${fmt(D.relations.pairs.length)}</a> <span class="muted">pairs studied, ${fmt(D.relations.pairs.filter(p => !p[5]).length)} not linked yet</span></td>${num(relWait)}${num(relDec)}<td class="muted">study only</td>` : `<td colspan="5" class="muted"><a href="#rel" data-show="rel">study not started</a></td>`],
   ];
   el.innerHTML = `
   <div class="card hero">${D.icon}<div><h2>PangoLink</h2><p class="q">Every WordNet ↔ Wikidata link, checked both ways: what is missing on each side, what is duplicated, what disagrees.</p>
-    <div class="links"><a href="https://github.com/yapy28/pangolink" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet" target="_blank" rel="noopener">WikiProject WordNet</a> · <span class="muted">Review sheet (new one coming)</span> · <span class="muted">Review app (not live yet)</span></div></div></div>
+    <div class="links"><a href="https://github.com/yapy28/pangolink" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet" target="_blank" rel="noopener">WikiProject WordNet</a> · <a href="https://docs.google.com/spreadsheets/d/10SdnHpZoFOwB46yjKAvMDLzP0uh0bOXwKVpy07zQ-ag/edit" target="_blank" rel="noopener">Review sheet</a> · <span class="muted">Review app (not live yet)</span></div></div></div>
   <div class="card"><h2>Fully agreed</h2><p class="q">WordNet links a synset to a QID, the item carries that synset ID and its ILI, and CILI confirms the pair.</p>
     <div class="bar"><div style="width:${100 * agreed / links}%;background:var(--valid)">${pct(agreed, links)}</div><div style="width:${100 - 100 * agreed / links}%;background:var(--head)"></div></div>
     <div class="scroll"><table class="plain"><tr><th></th><th>Links in WordNet</th><th>Fully agreed</th></tr>

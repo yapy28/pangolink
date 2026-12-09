@@ -33,8 +33,9 @@ class ReconcileTests(unittest.TestCase):
         self.dnotes = {k: d.get("note", "") for k, d in self.decisions.items()}
         # groups held by a human decision: no removals, keep_qid empty
         self.held = {k for k, d in self.decisions.items() if d["reason"] in ("decision_leave", "defer")}
-        # groups where nobody keeps the value: every statement is removed
-        self.remove_all = {k for k, d in self.decisions.items() if d["reason"] == "decision_remove"}
+        # groups where nobody in the group keeps the value: every statement is removed
+        # (decision_move removes every statement too; its keep_qid is the target outside the group)
+        self.remove_all = {k for k, d in self.decisions.items() if d["reason"] in ("decision_remove", "decision_move")}
 
     def real_groups(self, prop):
         g = defaultdict(set)
@@ -70,7 +71,10 @@ class ReconcileTests(unittest.TestCase):
                     self.assertEqual(d["remove_qids"], "")
                     continue
                 if (prop, value) in self.remove_all:
-                    self.assertEqual(d["keep_qid"], "")
+                    if d["reason"] == "decision_move":  # the value moves to an item outside the group
+                        self.assertNotIn(d["keep_qid"], qids)
+                    else:
+                        self.assertEqual(d["keep_qid"], "")
                     self.assertEqual(set(d["remove_qids"].split("|")), qids)
                     continue
                 self.assertIn(d["keep_qid"], qids)
@@ -80,7 +84,8 @@ class ReconcileTests(unittest.TestCase):
         for prop in ("P8814", "P5063"):
             for f in self.fix[prop]:
                 d = self.decisions[(prop, f["value"])]
-                self.assertEqual(f["keep"], d["keep_qid"])
+                # a moved group's removal lines are the plain format (keep ""); the target sits in keep_decisions
+                self.assertEqual(f["keep"], "" if d["reason"] == "decision_move" else d["keep_qid"])
                 self.assertIn(f["remove"], d["remove_qids"].split("|"))
                 self.assertNotEqual(f["remove"], f["keep"])
 
@@ -89,7 +94,7 @@ class ReconcileTests(unittest.TestCase):
             key = (r["prop"], r["value"])
             if r["source_pick"] and key in self.decisions:
                 d = self.decisions[key]
-                if d["reason"] in ("decision", "decision_leave", "decision_remove", "defer"):
+                if d["reason"] in ("decision", "decision_leave", "decision_remove", "decision_move", "defer"):
                     continue  # a human decision overrides the source pick by design
                 self.assertEqual(d["keep_qid"], r["source_pick"])
 

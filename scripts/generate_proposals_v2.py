@@ -22,8 +22,9 @@ MANUAL_REVIEW_DIR = OUTPUT_DIR / "manual_review"
 
 
 WEAK_REASONS = {"fallback", "score_tie"}  # keep chosen without real evidence -> needs a human
-DECISION_ACTIONS = ("keep one", "keep all", "remove all", "decide later")
+DECISION_ACTIONS = ("keep one", "keep all", "remove all", "move to another qid", "decide later")
 LEGACY_ACTIONS = {"keep": "keep one", "leave": "keep all", "remove": "remove all", "defer": "decide later"}
+OEWN_ITEM = "Q142136596"  # Open English WordNet, cited as "stated in" on adds (same as the dashboard's)
 
 
 def normalize_action(action):
@@ -38,6 +39,7 @@ def load_decisions(path=None):
     keep one: keep keep_qid, remove the statement from every other QID in the group.
     keep all: no removals - the group is a valid duplicate.
     remove all: the value belongs on none of the items; remove every statement in the group.
+    move to another QID: like remove all, plus an add of the value on keep_qid (a QID outside the group).
     decide later: no removals yet - the group still needs review.
     Rows with an empty action are template placeholders and are ignored.
     Decisions beat the source pick, which beats the heuristics (reason 'decision').
@@ -74,7 +76,8 @@ def apply_decision(decision, qid_data_list, decision_key):
     """Turn a group's decision into (keep_qid, reason) or a hold / remove-all action.
 
     Returns ('hold', reason) for keep all / decide later, ('remove', 'decision_remove') for remove all
-    (no item keeps the value; the caller emits statement removals for every QID);
+    (no item keeps the value; the caller emits statement removals for every QID), ('remove',
+    'decision_move') for move to another QID (the caller also emits an add on the target);
     ('keep'/'remove' handling stays with the caller).
     """
     if decision["action"] == "keep all":
@@ -83,6 +86,15 @@ def apply_decision(decision, qid_data_list, decision_key):
         return "hold", "defer"
     if decision["action"] == "remove all":
         return "remove", "decision_remove"
+    if decision["action"] == "move to another qid":
+        target, group_qids = decision["keep_qid"], [q["qid"] for q in qid_data_list]
+        if not (target.startswith("Q") and target[1:].isdigit()):
+            raise ValueError(f"decisions.csv: move to another QID needs the target QID in keep_qid "
+                             f"for {decision_key[0]} {decision_key[1]}")
+        if target in group_qids:
+            raise ValueError(f"decisions.csv: move target {target} is one of the group's items "
+                             f"{group_qids} for {decision_key[0]} {decision_key[1]} - use 'keep one'")
+        return "remove", "decision_move"
     if decision["action"] == "keep one":
         group_qids = [q["qid"] for q in qid_data_list]
         if decision["keep_qid"] not in group_qids:
@@ -191,7 +203,7 @@ def write_keep_log(keep_log):
     print(f"  keep decisions + reasons: {path}")
 
 
-def process_p8814_violations(source_picks, decisions, keep_log, seen_groups):
+def process_p8814_violations(source_picks, decisions, keep_log, seen_groups, moves):
     """Process P8814 violations and generate proposals."""
     input_file = OUTPUT_DIR / "p8814_violations_final.csv"
     
@@ -236,12 +248,15 @@ def process_p8814_violations(source_picks, decisions, keep_log, seen_groups):
                                  'reason': reason, 'remove_qids': '', 'note': decision['note']})
                 continue
             if keep_or_hold == "remove":
-                keep_log.append({'prop': 'P8814', 'value': synset_id, 'keep_qid': '',
+                keep_log.append({'prop': 'P8814', 'value': synset_id,
+                                 'keep_qid': decision['keep_qid'] if reason == 'decision_move' else '',
                                  'reason': reason,
                                  'remove_qids': '|'.join(q['qid'] for q in qid_data_list),
                                  'note': decision['note']})
                 for qd in qid_data_list:
                     quickstatements.append(f"-{qd['qid']}|P8814|{synset_id}")
+                if reason == 'decision_move':
+                    moves.append((decision['keep_qid'], 'P8814', synset_id))
                 continue
             keep_qid, reason = keep_or_hold, reason
         else:
@@ -287,7 +302,7 @@ def process_p8814_violations(source_picks, decisions, keep_log, seen_groups):
     }
 
 
-def process_p5063_violations(source_picks, decisions, keep_log, seen_groups):
+def process_p5063_violations(source_picks, decisions, keep_log, seen_groups, moves):
     """Process P5063 violations and generate proposals."""
     input_file = OUTPUT_DIR / "p5063_violations_final.csv"
     
@@ -338,12 +353,15 @@ def process_p5063_violations(source_picks, decisions, keep_log, seen_groups):
                                  'reason': reason, 'remove_qids': '', 'note': decision['note']})
                 continue
             if keep_or_hold == "remove":
-                keep_log.append({'prop': 'P5063', 'value': ili, 'keep_qid': '',
+                keep_log.append({'prop': 'P5063', 'value': ili,
+                                 'keep_qid': decision['keep_qid'] if reason == 'decision_move' else '',
                                  'reason': reason,
                                  'remove_qids': '|'.join(q['qid'] for q in qid_data_list),
                                  'note': decision['note']})
                 for qd in qid_data_list:
                     quickstatements.append(f"-{qd['qid']}|P5063|{ili}")
+                if reason == 'decision_move':
+                    moves.append((decision['keep_qid'], 'P5063', ili))
                 continue
             best_qid, reason = keep_or_hold, reason
         else:
@@ -473,18 +491,28 @@ def main(run_dir=None):
               f"(decisions override the source pick and the heuristics)")
     seen_groups = set()
     keep_log = []
+    moves = []  # 'move to another QID' decisions: (target QID, prop, value)
     print("Processing P8814 violations...")
-    p8814_stats = process_p8814_violations(source_picks, decisions, keep_log, seen_groups)
+    p8814_stats = process_p8814_violations(source_picks, decisions, keep_log, seen_groups, moves)
     print(f"  ✓ Generated {p8814_stats['auto_fix']} QuickStatements")
     print(f"  ✓ Manual review: {p8814_stats['manual_review']}")
 
     print("\nProcessing P5063 violations...")
-    p5063_stats = process_p5063_violations(source_picks, decisions, keep_log, seen_groups)
+    p5063_stats = process_p5063_violations(source_picks, decisions, keep_log, seen_groups, moves)
     print(f"  ✓ Generated {p5063_stats['auto_fix']} QuickStatements")
     print(f"  ✓ Manual review: {p5063_stats['manual_review']}")
 
     check_unknown_decisions(decisions, seen_groups)
     write_keep_log(keep_log)
+    if moves:  # the value leaves every item in its group and lands on the reviewer's target
+        moves_file = QUICKSTATEMENTS_DIR / "moves.txt"
+        with open(moves_file, 'w') as f:
+            f.write("# Adds for 'move to another QID' decisions: the value is removed from every item\n")
+            f.write("# in its duplicate group and added to the reviewer's target item.\n")
+            f.write(f'# Stated in: Open English WordNet ({OEWN_ITEM}). Nothing here has been sent.\n\n')
+            for target, prop, value in moves:
+                f.write(f'{target}|{prop}|"{value}"|S248|{OEWN_ITEM}\n')
+        print(f"  ✓ {len(moves)} moved values -> {moves_file.name}")
     print("\n" + generate_summary(p8814_stats, p5063_stats))
     print("Keep decisions by reason:", dict(Counter((k['prop'], k['reason']) for k in keep_log)))
     

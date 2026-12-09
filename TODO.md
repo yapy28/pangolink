@@ -17,7 +17,7 @@ Updated 2026-11-28. Current priorities for WordNet2Wikidata constraint violation
 
 ## Backlog
 
-- **Google Sheets integration**: Connect comparison table to Google Sheets for easier manual review (user requested this)
+- **Act on the review decisions**: every tab imports today (decided counts on the dashboard; "don't add" / "both fine" gate the prepared adds); still to build: s4/i4 and "move to another QID" removals, con fixes, rel statements, s2/i2 WordNet proposals
 - **Enhanced similarity matching**: Improve confidence scoring with better semantic similarity metrics
 - **Automated fix application**: Build script to automatically apply QuickStatements fixes (with manual approval gate)
 - **Cross-repo synchronization**: Sync fixes across english-wordnet, english-namenet, and wikidata
@@ -62,8 +62,8 @@ Updated 2026-11-28. Current priorities for WordNet2Wikidata constraint violation
 
 - **Dashboard layout mistakes**: some layout problems were reported but not specified. Need a screenshot or a list of tabs/elements that look wrong.
 - **Where to host the dashboard**: GitHub Pages today. Could also be served from minitechnicus.eu (static Astro site on Cloudflare, no backend). Not decided; the Pages URL changed to `.../data/output/20261101/...` after the run-folder rename.
-- **Interactive review**: decisions go through the Google Sheet for now (the dashboard is read-only). A truly interactive version needs a backend; see the on-Wikidata plan once it is written.
-- **Google Sheet import**: check that the dropdown and the hover notes survive File -> Import; use "Insert new sheet(s)", not "Replace spreadsheet", if the sheet already has content.
+- **Interactive review**: decisions go through the live review workbook for now (the dashboard is read-only). A truly interactive version needs a backend; see the on-Wikidata plan once it is written.
+- **Review sheet checks**: confirm in the live workbook that the Decision dropdowns and hover notes survived the import; to refresh the live sheet, upload pangolink_review.xlsx with File -> Import -> Upload -> Replace spreadsheet
 
 - Should we automatically apply fixes or always require manual review?
 - How often should we re-scan for new violations? (Weekly? Monthly?)

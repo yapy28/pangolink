@@ -45,6 +45,11 @@ class LoadDecisionsTests(unittest.TestCase):
         self.assertEqual([d["action"] for d in gp.load_decisions(path=p).values()],
                          ["keep one", "keep all", "decide later", "remove all"])
 
+    def test_move_keeps_the_target(self):
+        p = self.write([decision_row("P8814", "0000-n", "move to another QID", "Q9", "belongs on the species item")])
+        self.assertEqual(gp.load_decisions(path=p)[("P8814", "0000-n")],
+                         {"action": "move to another qid", "keep_qid": "Q9", "note": "belongs on the species item"})
+
     def test_unknown_action_raises(self):
         with self.assertRaises(ValueError):
             gp.load_decisions(path=self.write([decision_row("P8814", "0000-n", "delete")]))
@@ -79,6 +84,20 @@ class ApplyDecisionTests(unittest.TestCase):
     def test_remove_returns_remove_all(self):
         d = {"action": "remove all", "keep_qid": "", "note": "nobody keeps it"}
         self.assertEqual(gp.apply_decision(d, self.group, ("P8814", "s")), ("remove", "decision_remove"))
+
+    def test_move_removes_all_and_targets_outside_the_group(self):
+        d = {"action": "move to another qid", "keep_qid": "Q9", "note": ""}
+        self.assertEqual(gp.apply_decision(d, self.group, ("P8814", "s")), ("remove", "decision_move"))
+
+    def test_move_target_inside_the_group_raises(self):
+        d = {"action": "move to another qid", "keep_qid": "Q1", "note": ""}
+        with self.assertRaises(ValueError):
+            gp.apply_decision(d, self.group, ("P8814", "s"))
+
+    def test_move_without_a_qid_target_raises(self):
+        d = {"action": "move to another qid", "keep_qid": "", "note": ""}
+        with self.assertRaises(ValueError):
+            gp.apply_decision(d, self.group, ("P8814", "s"))
 
 
 class UnknownDecisionTests(unittest.TestCase):

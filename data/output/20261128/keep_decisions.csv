@@ -1,7 +1,7 @@
 prop,value,keep_qid,reason,remove_qids,note
 P8814,00058822-n,,decision_remove,Q18351973|Q646740,
 P8814,00069153-n,Q2292472,members_note,Q3942953,
-P8814,00123481-n,,decision_remove,Q2992372|Q206989,"remove both, use Q2252077"
+P8814,00123481-n,Q2252077,decision_move,Q2992372|Q206989,"remove both, use Q2252077"
 P8814,00402591-n,Q184872,members_note,Q176274,
 P8814,00465105-n,Q172964,members_note,Q125460,
 P8814,00706833-n,,defer,,keep Q180507

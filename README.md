@@ -33,8 +33,9 @@ pangolink/
 │   ├── extract_yaml.py                       # Extracts synset entries with Wikidata mappings from OEWN/OENN YAML sources
 │   ├── fetch_violations.py                   # Queries Wikidata SPARQL for P5063/P8814 constraint violations, joins with OEWN/OENN data
 │   ├── fetch_wikidata.py                     # Queries Wikidata SPARQL endpoint to fetch all entities linked via P5063 (ILI) or P8814 (synset ID)
-│   ├── export_review_sheet.py                # Builds review_sheet.xlsx (one row per duplicate group, dropdown + notes) for Google Sheets
-│   ├── import_decisions.py                   # Turns the filled sheet (.xlsx download) into manual_review/decisions.csv
+│   ├── export_review_sheet.py                # Builds review_sheet.xlsx (one row per duplicate group) - the local round-trip, not the live sheet
+│   ├── export_review_workbook.py             # Builds pangolink_review.xlsx (every review list, one tab each) - live as the PangoLink Review Workbook
+│   ├── import_decisions.py                   # Turns the filled review sheet (workbook group tabs or review_sheet.xlsx) into manual_review/decisions.csv
 │   ├── run_pipeline.py                       # Orchestrator: runs the violation analysis end to end (classify -> proposals -> dashboard -> sheet -> tests)
 │   ├── generate_dashboard.py                 # Generates the single HTML dashboard (all-mappings table, violation tables, review queue, fixes, dark mode)
 │   ├── generate_proposals_v2.py              # Generates QuickStatements fixes for constraint violations (v2 with improved logic)
@@ -133,8 +134,8 @@ Requests to Wikidata go one at a time with a User-Agent and `maxlag` (see FINDIN
 3. Source cross-check:   crosscheck_sources.py → source_crosscheck.csv (what english-wordnet / english-namenet say)
 4. Proposals:            generate_proposals_v2.py → keep_decisions.csv, quickstatements/ (human decisions > source repos > heuristics)
 5. Dashboard:            generate_dashboard.py → index.html (repo root)
-6. Review sheet:         export_review_sheet.py → review_sheet.xlsx → collaborators fill it in Google Sheets
-7. Decisions back:       import_decisions.py <downloaded.xlsx> → manual_review/decisions.csv, then re-run from step 4
+6. Review sheet:         export_review_workbook.py → pangolink_review.xlsx → live as the PangoLink Review Workbook (https://docs.google.com/spreadsheets/d/10SdnHpZoFOwB46yjKAvMDLzP0uh0bOXwKVpy07zQ-ag/edit), collaborators fill in the yellow columns
+7. Decisions back:       import_decisions.py <downloaded.xlsx> → manual_review/decisions.csv + <tab>_decisions.csv (every review tab; the older review_sheet.xlsx still works), then re-run from step 4; CI does both every 6 hours (.github/workflows/update-dashboard.yml)
 8. Apply fixes:          Submit removals to Wikidata via QuickStatements (after review + a test batch)
 
 Steps 2-6 (plus the tests) run with one command: python scripts/run_pipeline.py
@@ -199,8 +200,8 @@ python scripts/run_pipeline.py
 # Full refresh (live Wikidata fetch + source-repo cross-check first)
 python scripts/run_pipeline.py --with fetch crosscheck
 
-# After collaborators filled the Google Sheet (File -> Download -> .xlsx)
-python scripts/import_decisions.py ~/Downloads/review_sheet.xlsx
+# After collaborators filled the review sheet (File -> Download -> .xlsx); CI does this every 6 hours
+python scripts/import_decisions.py ~/Downloads/live_sheet.xlsx
 python scripts/run_pipeline.py --from proposals
 
 # Single steps, if needed: fetch_violations.py, categorize_all_final.py, crosscheck_sources.py,
@@ -209,9 +210,10 @@ python scripts/run_pipeline.py --from proposals
 # Human decisions per duplicate group (optional): keep one / keep all / remove all / decide later + note.
 #   keep one: only the Keep QID keeps the value · keep all: nothing removed (valid duplicate)
 #   remove all: the value is removed from every item · decide later: nothing removed yet
-# Collaborators record them in the single Groups tab of the shared Google Sheet (review_sheet.xlsx);
-# import_decisions.py writes manual_review/decisions.csv (the old words keep / leave / remove / defer
-# are still read). Decisions override the source pick and the heuristics.
+# Collaborators record them in the yellow Decision / Target / Note columns of the live review sheet
+# (PangoLink Review Workbook, linked from the dashboard); import_decisions.py writes
+# manual_review/decisions.csv (the old words keep / leave / remove / defer are still read).
+# Decisions override the source pick and the heuristics.
 
 # Output files in data/output/20261101/:
 # - p5063_violations_from_wd.csv, p8814_violations_from_wd.csv (raw fetch)
@@ -229,6 +231,7 @@ python scripts/run_pipeline.py --from proposals
 - Superseded scripts, data and docs (old architecture notes, v1 proposals, first Google Sheets plans) are in `archive/`
 - Working state and priorities: `TODO.md` / `DONE.md` / `FINDINGS.md` at the repo root; session docs and drafts are kept local (gitignored), not in the repo
 - See `index.html` (repo root) for the dashboard (all-mappings table, violation tables, review queue, fixes, missing ILIs). Title and project link: [Wikidata:WikiProject WordNet](https://www.wikidata.org/wiki/Wikidata:WikiProject_WordNet).
+- Collaborators review in the live [PangoLink Review Workbook](https://docs.google.com/spreadsheets/d/10SdnHpZoFOwB46yjKAvMDLzP0uh0bOXwKVpy07zQ-ag/edit) (every review list, one tab each; only the yellow columns are for reviewers)
 
 ## Lineage
 
