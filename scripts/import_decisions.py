@@ -38,6 +38,7 @@ REVIEW_TABS = {  # every other review tab -> (tab, workbook columns that make up
     "QIDs with several ILIs": ("i4", ("QID",)),
     "Synset ID and ILI don't match": ("con", ("QID",)),
     "Relations not on Wikidata": ("rel", ("A", "WordNet relation", "B")),
+    "Removals to confirm": ("rem", ("Property", "Value", "Remove from")),
 }
 REL_R = {"is an instance of": "instance_hypernym", "is a kind of": "hypernym", "has as a part": "mero_part",
          "has as a member": "mero_member", "is made of": "mero_substance"}

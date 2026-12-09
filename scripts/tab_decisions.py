@@ -12,6 +12,7 @@ One CSV per tab in <run>/manual_review/, keyed like the tab's rows:
     i2:     qid,ili,action,target,note
     s4, i4, con: qid,action,target,note                one row per item
     rel:    from_qid,relation,to_qid,action,target,note one row per WordNet relation
+    rem:    prop,value,remove_qid,action,target,note    one row per prepared removal line
 A tab whose file is absent has no decisions; a present-but-empty file clears them
 (a wiped Decision cell in the sheet un-decides the row on the next import).
 
@@ -35,10 +36,11 @@ TABS = {  # tab -> key columns of its decision file
     "i4": ("qid",),
     "con": ("qid",),
     "rel": ("from_qid", "relation", "to_qid"),
+    "rem": ("prop", "value", "remove_qid"),
 }
 
 # decisions that remove a row's prepared QuickStatements add (per tab)
-VETOES = {"s1": {"don't add"}, "i1": {"don't add"}, "con": {"both fine"}}
+VETOES = {"s1": {"don't add"}, "i1": {"don't add"}, "con": {"both fine"}, "rem": {"keep it", "decide later"}}
 
 
 def rows(path):
@@ -76,4 +78,8 @@ def known_keys(run_dir):
     p = run_dir / "p5063_violations_final.csv"
     if p.exists():  # i4: one decision per item with several ILIs
         keys["i4"] = {(r["qid"],) for r in rows(p) if r["violation_type"] == "single_value"}
+    keep = run_dir / "keep_decisions.csv"
+    if keep.exists():  # rem: one decision per prepared removal line, heuristics only
+        keys["rem"] = {(r["prop"], r["value"], q) for r in rows(keep) if not r["reason"].startswith("decision")
+                       for q in filter(None, r["remove_qids"].split("|"))}
     return keys

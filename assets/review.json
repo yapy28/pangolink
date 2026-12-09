@@ -302,6 +302,28 @@
    ],
    "statuses": {},
    "question": "WordNet relates two synsets that both have a QID, but Wikidata doesn't link the two items. Should it?"
+  },
+  "rem": {
+   "name": "Prepared removals (heuristic keeps)",
+   "sheet": "Removals to confirm",
+   "decisions": [
+    "remove it",
+    "keep it",
+    "decide later"
+   ],
+   "statuses": {
+    "heuristic": [
+     "Kept by a rule, not by a person",
+     "needs",
+     "Check the pair; blank runs the removal, 'keep it' drops the line"
+    ],
+    "weak": [
+     "Kept only by string similarity",
+     "wrong",
+     "Weakest rule: check carefully, blank runs the removal"
+    ]
+   },
+   "question": "Each row removes one statement from Wikidata. The rules prepared them, not a reviewer. Blank = the line runs with the batch; 'keep it' drops the line; 'decide later' parks it."
   }
  }
 }

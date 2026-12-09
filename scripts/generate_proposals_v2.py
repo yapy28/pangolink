@@ -12,6 +12,7 @@ This script:
 """
 
 import csv
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from datetime import datetime
@@ -203,7 +204,7 @@ def write_keep_log(keep_log):
     print(f"  keep decisions + reasons: {path}")
 
 
-def process_p8814_violations(source_picks, decisions, keep_log, seen_groups, moves):
+def process_p8814_violations(source_picks, decisions, keep_log, seen_groups, moves, vetoes=()):
     """Process P8814 violations and generate proposals."""
     input_file = OUTPUT_DIR / "p8814_violations_final.csv"
     
@@ -272,6 +273,7 @@ def process_p8814_violations(source_picks, decisions, keep_log, seen_groups, mov
                 quickstatements.append(f"-{qid}|P8814|\"{synset_id}\" /* keep {keep_qid} */")
     
     # Write QuickStatements file
+    quickstatements = drop_vetoed_removals(quickstatements, vetoes)
     qs_file = QUICKSTATEMENTS_DIR / "p8814_fixes_quickstatements.txt"
     qs_file.parent.mkdir(parents=True, exist_ok=True)
     with open(qs_file, 'w') as f:
@@ -302,7 +304,7 @@ def process_p8814_violations(source_picks, decisions, keep_log, seen_groups, mov
     }
 
 
-def process_p5063_violations(source_picks, decisions, keep_log, seen_groups, moves):
+def process_p5063_violations(source_picks, decisions, keep_log, seen_groups, moves, vetoes=()):
     """Process P5063 violations and generate proposals."""
     input_file = OUTPUT_DIR / "p5063_violations_final.csv"
     
@@ -382,6 +384,7 @@ def process_p5063_violations(source_picks, decisions, keep_log, seen_groups, mov
                 quickstatements.append(f"-{qid}|P5063|\"{ili}\" /* keep {best_qid} */")
     
     # Write QuickStatements file
+    quickstatements = drop_vetoed_removals(quickstatements, vetoes)
     qs_file = QUICKSTATEMENTS_DIR / "p5063_fixes_quickstatements.txt"
     qs_file.parent.mkdir(parents=True, exist_ok=True)
     with open(qs_file, 'w') as f:
@@ -500,6 +503,29 @@ def move_target_conflicts(moves, run_dir):
     return out
 
 
+def load_rem_vetoes(run_dir):
+    """{(prop, value, remove_qid)} a reviewer vetoed on the "Removals to confirm" tab."""
+    path = Path(run_dir) / "manual_review" / "rem_decisions.csv"
+    if not path.exists():
+        return set()
+    with open(path, newline="", encoding="utf-8") as f:
+        return {(r["prop"], r["value"], r["remove_qid"]) for r in csv.DictReader(f)
+                if (r.get("action") or "").strip().lower() in {"keep it", "decide later"}}
+
+
+def drop_vetoed_removals(quickstatements, vetoes):
+    """Drop '-QID|PROP|"value"[ /* comment */]' lines whose pair a reviewer vetoed."""
+    if not vetoes:
+        return quickstatements
+    out = []
+    for line in quickstatements:
+        m = re.match(r'-([Q]\d+)\|(P\d+)\|"([^"]+)"', line)
+        if m and (m.group(2), m.group(3), m.group(1)) in vetoes:
+            continue
+        out.append(line)
+    return out
+
+
 def main(run_dir=None):
     global OUTPUT_DIR, QUICKSTATEMENTS_DIR, MANUAL_REVIEW_DIR
     if run_dir:
@@ -518,12 +544,15 @@ def main(run_dir=None):
     keep_log = []
     moves = []  # 'move to another QID' decisions: (target QID, prop, value)
     print("Processing P8814 violations...")
-    p8814_stats = process_p8814_violations(source_picks, decisions, keep_log, seen_groups, moves)
+    vetoes = load_rem_vetoes(OUTPUT_DIR)
+    p8814_stats = process_p8814_violations(source_picks, decisions, keep_log, seen_groups, moves, vetoes)
     print(f"  ✓ Generated {p8814_stats['auto_fix']} QuickStatements")
     print(f"  ✓ Manual review: {p8814_stats['manual_review']}")
+    if vetoes:
+        print(f"  ✓ {len(vetoes)} removal line(s) vetoed on the 'Removals to confirm' tab")
 
     print("\nProcessing P5063 violations...")
-    p5063_stats = process_p5063_violations(source_picks, decisions, keep_log, seen_groups, moves)
+    p5063_stats = process_p5063_violations(source_picks, decisions, keep_log, seen_groups, moves, vetoes)
     print(f"  ✓ Generated {p5063_stats['auto_fix']} QuickStatements")
     print(f"  ✓ Manual review: {p5063_stats['manual_review']}")
 

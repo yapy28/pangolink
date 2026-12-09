@@ -209,6 +209,51 @@ def build(run_dir):
                                           ("B is", 24, ""), ("Wikidata usually links such pairs with", 40,
                                                             "The most common properties for already-linked pairs of this relation")], data)
 
+    def removals():
+        """Every removal line the rules prepared, one row each, weakest rule first.
+
+        Unlike the other tabs these rows are proposals, not questions: blank lets the line run
+        with the batch, "keep it" drops it, "decide later" parks it (both are vetoes, see
+        tab_decisions.VETOES). Words/definition/labels come from the run, so the pair can be
+        judged without leaving the sheet.
+        """
+        syn, labels, notes = {}, {}, {}
+        for fname, prop in (("p8814_violations_final.csv", "P8814"), ("p5063_violations_final.csv", "P5063")):
+            for r in rows(run_dir / fname):
+                if r.get("synset_id"):
+                    syn.setdefault(r["synset_id"], (r.get("synset_members", ""), r.get("synset_definition", "")))
+                    if r.get("categorization_notes"):
+                        notes.setdefault((prop, r["synset_id"]), r["categorization_notes"])
+                if r.get("qid") and r.get("wikidata_label"):
+                    labels.setdefault(r["qid"], r["wikidata_label"])
+        dump = run_dir / "wikidata_wordnet_links.csv"
+        if dump.exists():  # only a local refresh writes it; CI runs without
+            for r in rows(dump):
+                if r.get("entity_label"):
+                    labels.setdefault(r["qid"], r["entity_label"])
+        weak = {"similarity_note", "score", "score_tie", "fallback"}
+        prio = {"similarity_note": 0, "defer": 1, "score_tie": 2, "score": 3, "fallback": 4,
+                "members_note": 5, "source": 6}
+        data = []
+        for r in sorted((x for x in rows(run_dir / "keep_decisions.csv") if not x["reason"].startswith("decision")),
+                        key=lambda x: (prio.get(x["reason"], 9), x["prop"], x["value"])):
+            _, label, action = status("rem", "weak" if r["reason"] in weak else "heuristic")
+            words, definition = syn.get(r["value"], ("", ""))
+            for q in filter(None, r["remove_qids"].split("|")):
+                data.append(("needs", [label, action, r["prop"],
+                                       slink(r["value"]) if r["prop"] == "P8814" else ilink(r["value"]),
+                                       words, definition, qid(q), labels.get(q, ""),
+                                       qid(r["keep_qid"]), labels.get(r["keep_qid"], ""), r["reason"],
+                                       r["note"] or notes.get((r["prop"], r["value"]), "")],
+                             tdec["rem"].get((r["prop"], r["value"], q))))
+        counts["rem"] = sheet(wb, "rem", [
+            ("Property", 9, ""), ("Value", 14, ""), ("Words", 28, ""), ("Definition", 45, ""),
+            ("Remove from", 12, "The item this line removes the statement from"),
+            ("Remove from label", 26, ""), ("Keep", 12, "The item that keeps the ID"),
+            ("Keep label", 26, ""),
+            ("Reason", 18, "How the keep was chosen: source = WordNet's own link; members = the label is one of the synset's words; similarity / score = weak"),
+            ("Heuristic note", 40, "What the rule saw")], data)
+
     links("s1", "s1_missing_on_wikidata.csv", ili=False)
     missing_in_wordnet("s2", "s2_missing_in_repos.csv", ili=False)
     duplicates("s3", "P8814")
@@ -219,10 +264,11 @@ def build(run_dir):
     duplicates("i3", "P5063")
     several_ilis()
     relations()
+    removals()
 
     readme.append(["PangoLink review workbook", "Every review list of the dashboard (https://yapy28.github.io/pangolink/), one tab each."])
     readme.append(["How to use", "Only the yellow columns are for you: Decision (dropdown), Target, Note. Rows needing a decision come first. "
-                   "This is a first look: the decisions per tab are a draft, and nothing here is imported yet."])
+                   "Decisions are imported on the next 6-hourly run; nothing reaches Wikidata until you run the QuickStatements batch."])
     readme.append([])
     readme.append(["Tab", "What it asks", "Decisions", "Rows", "Need a decision"])
     for tab, (n, needs) in counts.items():
