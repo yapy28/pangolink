@@ -22,6 +22,7 @@ Writes data/output/<run>/pangolink_review.xlsx
 """
 import csv
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -55,6 +56,16 @@ def qid(q):
     if q and q.startswith("Q") and q[1:].isdigit():
         return f'=HYPERLINK("https://www.wikidata.org/wiki/{q}","{q}")'
     return q.replace("|", ", ") if q else ""
+
+
+def ilink(i):
+    """A clickable ILI (its CILI entry); joined values stay plain text."""
+    return f'=HYPERLINK("https://globalwordnet.github.io/cili/{i}","{i}")' if re.fullmatch(r"i\d+", i or "") else (i or "")
+
+
+def slink(s):
+    """A clickable synset ID (its Open English WordNet entry); joined values stay plain text."""
+    return f'=HYPERLINK("https://en-word.net/id/oewn-{s}","{s}")' if re.fullmatch(r"\d{8}-\w+", s or "") else (s or "")
 
 
 def status(tab, st):
@@ -105,7 +116,7 @@ def build(run_dir):
         data = []
         for r in rows(g / fname):
             m, label, action = status(tab, r["status"])
-            data.append((m, [label, action, r["synset_id"]] + ([r["ili"]] if ili else []) +
+            data.append((m, [label, action, slink(r["synset_id"])] + ([ilink(r["ili"])] if ili else []) +
                          [r["members"], r["definition"], SRC.get(r["source"], r["source"]), qid(r["qid"]), r["label"],
                           r["description"], r["wd_ids"].replace("|", ", "), r["other_items"].replace("|", ", ")],
                          tdec[tab].get((r["source"], r["synset_id"]))))
@@ -118,8 +129,8 @@ def build(run_dir):
         data = []
         for r in rows(g / fname):
             m, label, action = status(tab, r["status"])
-            data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"]] + ([r["ili"]] if ili else []) +
-                         [r["synset_id"], r["members"], r["definition"], qid(r["repo_qids"])],
+            data.append((m, [label, action, qid(r["qid"]), r["label"], r["description"]] + ([ilink(r["ili"])] if ili else []) +
+                         [slink(r["synset_id"]), r["members"], r["definition"], qid(r["repo_qids"])],
                          tdec[tab].get((r["qid"], r["synset_id"] if tab == "s2" else r["ili"]))))
         cols = [("QID", 12, ""), ("Label", 22, ""), ("Description", 30, ""), *([("ILI on the item", 12, "")] if ili else []),
                 ("Synset ID", 13, ""), ("Words", 28, ""), ("Definition", 45, ""), ("WordNet links it to", 14, "")]
@@ -137,7 +148,7 @@ def build(run_dir):
             label = {"move to another qid": "move to another QID"}.get(x["action"], x["action"]) if decided \
                 else ("Weak proposal" if x["weak"] else "Proposal")
             what = x["note"] if decided else x["reason"]
-            data.append((m, [label, what, x["value"], x["mem"], x["sdef"], x["items"], x["source"]],
+            data.append((m, [label, what, slink(x["value"]) if prop == "P8814" else ilink(x["value"]), x["mem"], x["sdef"], x["items"], x["source"]],
                          (x["action"], x["keep_qid"] if x["action"] in ("keep one", "move to another qid") else "", x["note"])))
         cols = [("Synset ID" if prop == "P8814" else "ILI", 13, ""), ("Words", 28, ""), ("Definition", 45, ""),
                 ("Wikidata items", 60, "Every item carrying the ID; KEEP / REMOVE is the current proposal"),

@@ -2,8 +2,9 @@
 """
 WordNet relations as Wikidata statements: the study (read-only, nothing is proposed).
 
-Stage 1 (this script): every WordNet relation whose two synsets both have a QID, from Open English
-WordNet and Open English Namenet as materialised by refresh_mappings.py, with the Wikidata property
+Stage 1 (this script): every WordNet relation whose two synsets both have a QID, from the
+OEWN tree as materialised by refresh_mappings.py (the name files are the former OENN
+corpus; their -e IDs are normalised to -n, see source_layout.py), with the Wikidata property
 it could become. Writes data/output/<run>/relations/pairs.csv and prints counts with examples.
 
   WordNet relation     Wikidata candidate
@@ -33,30 +34,34 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fetch_wikidata import run_wdqs  # noqa: E402
+from source_layout import normalize_synset_id  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SOURCES = {"OEWN": BASE_DIR / "scripts" / "data_sources" / "english-wordnet" / "src" / "yaml",
-           "OENN": BASE_DIR / "scripts" / "data_sources" / "english-namenet" / "data" / "curated"}
+SOURCE_ROOT = BASE_DIR / "scripts" / "data_sources" / "english-wordnet" / "src" / "yaml"
 RELATIONS = {"instance_hypernym": "P31", "hypernym": "P279", "mero_part": "P527", "mero_member": "P527/P463/P171",
              "mero_substance": "P186"}
 csv.field_size_limit(10_000_000)
 
 
 def load_relations():
-    """(source, relation, from synset, to synset) for every relation in RELATIONS."""
+    """(source, relation, from synset, to synset) for every relation in RELATIONS.
+
+    One OEWN tree since #1456; the name files' -e keys and relation targets are
+    normalised to the historical -n IDs (source_layout.py).
+    """
     out = []
-    for source, root in SOURCES.items():
-        for path in sorted(root.rglob("*.yaml")):
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
-            if not isinstance(data, dict):
+    for path in sorted(SOURCE_ROOT.rglob("*.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            continue
+        for sid, syn in data.items():
+            if not isinstance(syn, dict):
                 continue
-            for sid, syn in data.items():
-                if not isinstance(syn, dict):
-                    continue
-                for rel in RELATIONS:
-                    for target in syn.get(rel) or []:
-                        out.append((source, rel, sid, str(target)))
-        print(f"{source}: read {root}")
+            for rel in RELATIONS:
+                for target in syn.get(rel) or []:
+                    out.append(("OEWN", rel, normalize_synset_id(sid),
+                                normalize_synset_id(str(target))))
+    print(f"{len(out)} relations read from {SOURCE_ROOT}")
     return out
 
 

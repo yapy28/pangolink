@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-Cross-check every P8814 / P5063 duplicate group against what the source repos say.
+Cross-check every P8814 / P5063 duplicate group against what the source repo says.
 
 For each synset (P8814) or ILI (P5063) that has duplicate QIDs on Wikidata, look up the
-QID(s) that english-wordnet (OEWN) / english-namenet (OENN) assign to it. If exactly one
-of the Wikidata QIDs is named by the source, that QID is the *source pick* and the
-proposal generator prefers it as the QID to keep.
+QID(s) that english-wordnet (OEWN) assigns to it. If exactly one of the Wikidata QIDs is
+named by the source, that QID is the *source pick* and the proposal generator prefers it
+as the QID to keep. Since #1456 the former OENN corpus lives in the same tree as the
+name files; their -e keys are normalised to -n (source_layout.py).
 
-The repos are read from a git ref (default upstream/main) via `git archive`, so nothing is
+The repo is read from a git ref (default upstream/main) via `git archive`, so nothing is
 checked out and your working branches are left alone.
 
 Output: <run-dir>/source_crosscheck.csv
 
 Usage:
-    python scripts/crosscheck_sources.py [--run-dir DIR] [--wordnet-repo DIR] [--namenet-repo DIR]
-                                         [--wordnet-ref REF] [--namenet-ref REF]
+    python scripts/crosscheck_sources.py [--run-dir DIR] [--wordnet-repo DIR] [--wordnet-ref REF]
 """
 import argparse
 import csv
@@ -26,6 +26,8 @@ from io import BytesIO
 from pathlib import Path
 
 import yaml
+
+from source_layout import normalize_synset_id
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_RUN_DIR = BASE_DIR / "data" / "output" / "20261101"
@@ -62,16 +64,18 @@ def classify(group_qids, source_qids, found):
     return SEVERAL, ""
 
 
-def read_yaml_tree(root, tag, synsets):
-    """Collect synset entries (definition + partOfSpeech) from a directory of YAML files."""
+def read_yaml_tree(root, synsets):
+    """Collect synset entries (definition + partOfSpeech) from a directory of YAML files.
+
+    The name files' -e keys are normalised to -n (source_layout.py).
+    """
     for path in sorted(Path(root).rglob("*.yaml")):
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             continue
         for sid, payload in data.items():
             if isinstance(payload, dict) and "definition" in payload and "partOfSpeech" in payload:
-                synsets[str(sid)].append({
-                    "src": tag,
+                synsets[normalize_synset_id(sid)].append({
                     "qids": normalize_qids(payload.get("wikidata")),
                     "ili": str(payload.get("ili") or ""),
                 })
@@ -85,11 +89,10 @@ def archive_to_tempdir(repo, ref, subpath, tmp):
     return Path(tmp) / subpath
 
 
-def load_sources(wordnet_repo, wordnet_ref, namenet_repo, namenet_ref):
+def load_sources(wordnet_repo, wordnet_ref):
     synsets = defaultdict(list)
     with tempfile.TemporaryDirectory() as tmp:
-        read_yaml_tree(archive_to_tempdir(wordnet_repo, wordnet_ref, "src/yaml", tmp + "/oewn"), "OEWN", synsets)
-        read_yaml_tree(archive_to_tempdir(namenet_repo, namenet_ref, "data/curated", tmp + "/oenn"), "OENN", synsets)
+        read_yaml_tree(archive_to_tempdir(wordnet_repo, wordnet_ref, "src/yaml", tmp + "/oewn"), synsets)
     by_ili = defaultdict(list)
     for entries in synsets.values():
         for e in entries:
@@ -130,12 +133,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-dir", type=Path, default=DEFAULT_RUN_DIR)
     ap.add_argument("--wordnet-repo", type=Path, default=Path.home() / "GIT" / "english-wordnet")
-    ap.add_argument("--namenet-repo", type=Path, default=Path.home() / "GIT" / "english-namenet")
     ap.add_argument("--wordnet-ref", default="upstream/main")
-    ap.add_argument("--namenet-ref", default="upstream/main")
     args = ap.parse_args()
 
-    synsets, by_ili = load_sources(args.wordnet_repo, args.wordnet_ref, args.namenet_repo, args.namenet_ref)
+    synsets, by_ili = load_sources(args.wordnet_repo, args.wordnet_ref)
     print(f"Source synsets loaded: {len(synsets):,}")
     rows = crosscheck(args.run_dir, synsets, by_ili)
 

@@ -67,12 +67,12 @@ def known_keys(run_dir):
         keys[tab] = {(r["source"], r["synset_id"]) for r in rows(g / fname)}
     keys["s2"] = {(r["qid"], r["synset_id"]) for r in rows(g / "s2_missing_in_repos.csv")}
     keys["i2"] = {(r["qid"], r["ili"]) for r in rows(g / "i2_missing_in_repos.csv")}
-    keys["s4"] = {r["qid"] for r in rows(g / "s4_one_item_many_synsets.csv")}
-    keys["con"] = {r["qid"] for r in rows(g / "consistency.csv")}
+    keys["s4"] = {(r["qid"],) for r in rows(g / "s4_one_item_many_synsets.csv")}
+    keys["con"] = {(r["qid"],) for r in rows(g / "consistency.csv")}
     rel = run_dir / "relations" / "pairs.csv"
     if rel.exists():
         keys["rel"] = {(r["from_qid"], r["relation"], r["to_qid"]) for r in rows(rel)}
     p = run_dir / "p5063_violations_final.csv"
     if p.exists():  # i4: one decision per item with several ILIs
-        keys["i4"] = {r["qid"] for r in rows(p) if r["violation_type"] == "single_value"}
+        keys["i4"] = {(r["qid"],) for r in rows(p) if r["violation_type"] == "single_value"}
     return keys

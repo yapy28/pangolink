@@ -28,9 +28,12 @@ OUT_DIR = BASE_DIR / "data" / "output" / "20261101"
 if len(sys.argv) > 1:  # python scripts/fetch_violations.py [run_dir]
     OUT_DIR = Path(sys.argv[1])
 
-# Source data as materialised by refresh_mappings.py (same inputs as the All mappings table)
+# Source data as materialised by refresh_mappings.py (same inputs as the All mappings table).
+# One corpus since the #1456 fold; the name files' -e IDs are normalised to -n (source_layout.py).
+sys.path.insert(0, str(BASE_DIR / "scripts"))
+from source_layout import normalize_synset_id  # noqa: E402
+
 OEWN_ROOT = BASE_DIR / "scripts" / "data_sources" / "english-wordnet" / "src" / "yaml"
-OENN_ROOT = BASE_DIR / "scripts" / "data_sources" / "english-namenet" / "data" / "curated"
 
 
 def run_wdqs(query: str, max_retries: int = 6) -> List[dict]:
@@ -234,7 +237,7 @@ def fetch_p8814_single_value_violations() -> List[Dict[str, str]]:
     """
     Fetch P8814 "single value" violations: Wikidata items that carry several synset IDs
     (goal 4). Kept apart from the shared-ID groups (goal 3) because they end in proposals to
-    OEWN/OENN, not in removals.
+    the source repo, not in removals.
 
     Returns: one row per (item, synset ID)
     """
@@ -264,7 +267,7 @@ def fetch_p8814_single_value_violations() -> List[Dict[str, str]]:
 
 
 def build_ili_synset_lookup() -> Dict[str, List[dict]]:
-    """Build ILI -> synset lookup from OEWN/OENN."""
+    """Build ILI -> synset lookup from the OEWN tree."""
     ili_map = {}
     
     def scan(root: Path, source: str):
@@ -279,6 +282,7 @@ def build_ili_synset_lookup() -> Dict[str, List[dict]]:
             for synset_id, payload in data.items():
                 if not isinstance(payload, dict):
                     continue
+                synset_id = normalize_synset_id(synset_id)
                 ili = payload.get("ili")
                 if ili and isinstance(ili, str):
                     ili = ili.strip()
@@ -319,13 +323,12 @@ def build_ili_synset_lookup() -> Dict[str, List[dict]]:
                     })
     
     scan(OEWN_ROOT, "OEWN")
-    scan(OENN_ROOT, "OENN")
     
     return ili_map
 
 
 def build_qid_synset_lookup() -> Dict[str, List[dict]]:
-    """Build QID -> synset lookup from OEWN/OENN."""
+    """Build QID -> synset lookup from the OEWN tree."""
     qid_map = {}
     
     def scan(root: Path, source: str):
@@ -340,6 +343,7 @@ def build_qid_synset_lookup() -> Dict[str, List[dict]]:
             for synset_id, payload in data.items():
                 if not isinstance(payload, dict):
                     continue
+                synset_id = normalize_synset_id(synset_id)
                 wikidata = payload.get("wikidata")
                 ili = payload.get("ili", "")
                 definition = payload.get("definition", "")
@@ -379,7 +383,6 @@ def build_qid_synset_lookup() -> Dict[str, List[dict]]:
                     })
     
     scan(OEWN_ROOT, "OEWN")
-    scan(OENN_ROOT, "OENN")
     
     return qid_map
 
@@ -398,6 +401,7 @@ def build_synset_lookup() -> Dict[str, dict]:
             if not isinstance(data, dict):
                 continue
             for synset_id, payload in data.items():
+                synset_id = normalize_synset_id(synset_id)
                 if isinstance(payload, dict):
                     ili = payload.get("ili", "")
                     wikidata = payload.get("wikidata")
@@ -437,7 +441,6 @@ def build_synset_lookup() -> Dict[str, dict]:
                     }
     
     scan(OEWN_ROOT, "OEWN")
-    scan(OENN_ROOT, "OENN")
     
     return s2s
 
@@ -456,7 +459,7 @@ def build_violation_table(violations: List[Dict[str, str]], ili_map: Dict[str, L
         
         if vtype in ("p8814", "p8814_single_value"):
             # P8814: a synset on several items, or (single value) an item with several synsets.
-            # A synset ID unknown to OEWN/OENN is kept and flagged: a stale ID is itself a finding.
+            # A synset ID unknown to the source is kept and flagged: a stale ID is itself a finding.
             synset = s2s.get(synset_id, {})
             row = {
                 "violation_type": vtype,
@@ -512,7 +515,7 @@ print("Fetching violations from Wikidata SPARQL")
 print("="*70)
 
 # Build lookups
-print("\nBuilding lookup tables from OEWN/OENN...")
+print("\nBuilding lookup tables from the OEWN tree...")
 i2s = build_ili_synset_lookup()
 qid_map = build_qid_synset_lookup()
 s2s = build_synset_lookup()

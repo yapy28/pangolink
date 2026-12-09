@@ -2,11 +2,12 @@
 """
 One-command refresh of the dashboard's "All mappings" tab.
 
-Re-runs the import-pipeline comparison against the current OEWN/OENN repos and
-live Wikidata, then regenerates the dashboard so it embeds the fresh table:
+Re-runs the import-pipeline comparison against the current OEWN repo (which includes
+the former Namenet corpus since #1456) and live Wikidata, then regenerates the dashboard
+so it embeds the fresh table:
 
-  1. Materialise the source repos (git archive of a local ref, default HEAD)
-     into scripts/data_sources/ (gitignored) — extract_yaml.py reads them there.
+  1. Materialise the source repo (git archive of a local ref, default HEAD)
+     into scripts/data_sources/ (gitignored) — extract_yaml.py reads it there.
   2. extract_yaml.py            -> scripts/output/merged_mapped.csv
   3. fetch_wikidata.py          -> scripts/output/wikidata_wordnet_links.csv (live SPARQL)
   4. build_comparison_table.py  -> scripts/output/comparison_table.csv
@@ -17,8 +18,7 @@ The violation tabs are untouched: generate_dashboard.py still reads the latest
 data/output/<date>/ that contains p8814_violations_final.csv.
 
 Usage:
-    python scripts/refresh_mappings.py [--wordnet-repo DIR] [--namenet-repo DIR]
-                                       [--wordnet-ref REF] [--namenet-ref REF]
+    python scripts/refresh_mappings.py [--wordnet-repo DIR] [--wordnet-ref REF]
                                        [--run-dir DIR] [--skip-fetch]
 
     --skip-fetch reuses the existing scripts/output/wikidata_wordnet_links.csv.
@@ -59,9 +59,7 @@ def run(script: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--wordnet-repo", type=Path, default=Path.home() / "GIT" / "english-wordnet")
-    ap.add_argument("--namenet-repo", type=Path, default=Path.home() / "GIT" / "english-namenet")
     ap.add_argument("--wordnet-ref", default="HEAD", help="local ref to compare from (default: HEAD)")
-    ap.add_argument("--namenet-ref", default="HEAD", help="local ref to compare from (default: HEAD)")
     ap.add_argument("--run-dir", type=Path, default=None,
                     help="destination run dir (default: data/output/<today>)")
     ap.add_argument("--skip-fetch", action="store_true",
@@ -69,7 +67,7 @@ def main() -> None:
     args = ap.parse_args()
 
     materialise(args.wordnet_repo, args.wordnet_ref, SOURCES / "english-wordnet")
-    materialise(args.namenet_repo, args.namenet_ref, SOURCES / "english-namenet")
+    shutil.rmtree(SOURCES / "english-namenet", ignore_errors=True)  # legacy since the #1456 fold; nothing reads it
 
     run("extract_yaml.py")
     if not args.skip_fetch:
@@ -78,10 +76,9 @@ def main() -> None:
 
     run_dir = args.run_dir or DATA_OUT / datetime.now().strftime("%Y%m%d")
     run_dir.mkdir(parents=True, exist_ok=True)
-    versions = {name: subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%h %cs", ref],
-                                     capture_output=True, text=True, check=True).stdout.strip()
-                for name, repo, ref in (("oewn", args.wordnet_repo, args.wordnet_ref),
-                                        ("oenn", args.namenet_repo, args.namenet_ref))}
+    versions = {"oewn": subprocess.run(["git", "-C", str(args.wordnet_repo), "log", "-1",
+                                       "--format=%h %cs", args.wordnet_ref],
+                                      capture_output=True, text=True, check=True).stdout.strip()}
     versions["wikidata"] = datetime.now().strftime("%Y-%m-%d")
     (run_dir / "sources.json").write_text(json.dumps(versions, indent=1), encoding="utf-8")
     for name in ("comparison_table.csv", "all_synsets.csv", "wikidata_wordnet_links.csv"):

@@ -42,9 +42,13 @@ class EndToEndTests(unittest.TestCase):
                 "00000001-n:\n  definition: [a thing]\n  partOfSpeech: n\n  ili: i1\n  wikidata: Q2\n"
                 "00000002-n:\n  definition: [other]\n  partOfSpeech: n\n  ili: i2\n"
                 "not-a-synset:\n  hello: world\n", encoding="utf-8")
+            (tmp / "yaml" / "name.person.yaml").write_text(
+                "00000003-e:\n  definition: [a name]\n  partOfSpeech: e\n  ili: i3\n  wikidata: Q3\n",
+                encoding="utf-8")
             synsets = defaultdict(list)
-            cs.read_yaml_tree(tmp / "yaml", "OEWN", synsets)
-            self.assertEqual(sorted(synsets), ["00000001-n", "00000002-n"])  # non-synset entries skipped
+            cs.read_yaml_tree(tmp / "yaml", synsets)
+            self.assertEqual(sorted(synsets), ["00000001-n", "00000002-n", "00000003-n"])  # -e normalised to -n
+            self.assertEqual(synsets["00000003-n"][0]["qids"], ["Q3"])  # name-file entry read whole
             by_ili = defaultdict(list)
             for entries in synsets.values():
                 for e in entries:
