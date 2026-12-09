@@ -6,14 +6,14 @@ P5063,i92706,keep one,Q1580236,
 P8814,00058822-n,remove all,,
 P8814,00123481-n,move to another qid,Q2252077,"remove both, use Q2252077"
 P8814,00706833-n,decide later,,keep Q180507
-P8814,01224966-n,remove all,,remove both; use Q240126
-P8814,01450932-n,remove all,,"remove both, use Q272188"
+P8814,01224966-n,move to another qid,Q240126,remove both; use Q240126
+P8814,01450932-n,move to another qid,Q272188,"remove both, use Q272188"
 P8814,01531295-n,keep one,Q193807,
 P8814,01535980-n,keep one,Q253941,
 P8814,01615818-n,keep all,,WordNet links both QIDs deliberately (Polyborus plancus = crested caracara is a synonym pair); keep both statements
-P8814,01623768-n,remove all,,"remove both, use Q8021345"
-P8814,01642406-n,remove all,,"remove both, use Q3116510"
-P8814,01794799-n,remove all,,"remove both, use Q2216236"
+P8814,01623768-n,move to another qid,Q8021345,"remove both, use Q8021345"
+P8814,01642406-n,move to another qid,Q3116510,"remove both, use Q3116510"
+P8814,01794799-n,move to another qid,Q2216236,"remove both, use Q2216236"
 P8814,01915807-n,keep all,,Q272388 is a redirect item for Q202526; we keep redirects - no removal
 P8814,03963714-n,keep one,Q216054,
 P8814,04044101-n,keep one,Q1777138,
