@@ -14,6 +14,13 @@ Updated 2026-12-09. Current priorities for WordNet2Wikidata constraint violation
 | P2 | Schedule periodic re-scans | Pending | Automate weekly/monthly violation scans |
 | P3 | Manual review of edge cases | Pending | Review MULTIPLE_ILIS_POS_DIFFERENCE and MULTIPLE_QIDS_WITH_MISMATCHES categories |
 | P3 | Propose new ILIs for missing mappings | Pending | Review missingILIs.csv and prepare proposals for GWA |
+| P1 | Relations: "has as a part" statements | Agreed 2026-12-15 | Pick the property from the target's class (sub-properties of P361: P17, P131, ...); hand-review before any QuickStatements |
+| P2 | Relations: taxon pairs | Maintainer advises against (2026-12-15) | Decide whether to exclude taxon pairs from anything proposed to Wikidata |
+| P2 | Relations: instance vs kind of | Open | Ask the Wikidata course instructor which property fits WordNet's instance / kind of |
+| P2 | Relations: "is made of" | Waiting on OEWN issue | Small OEWN PR with fixes; consider porting P186 (made from material) from Wikidata |
+| P2 | New contributor's first PR | January | Help them set up a GitHub account and make sure they get credit for the PR |
+| P2 | Round-trip agreement to 90-95% | Ongoing | Check every mapping in both directions; tag as OK when both agree |
+| P3 | Wikidata taxonomy back to WordNet | Lowest priority | Only after the rest; hard because Wikidata has many more ranks |
 
 ## Backlog
 
@@ -78,6 +85,11 @@ From 2026-11-02 WordNet presentation (see FINDINGS.md for details):
 - **Cholestasis/Acholia**: Keep both, propose WordNet-side synset split
 
 These are recorded in `data/output/20261101/manual_review/decisions.csv` and override automatic proposals.
+
+From the 2026-12-15 meeting with the OEWN maintainer (see FINDINGS.md):
+- **Relations**: "has as a part" first; maintainer advises against sending taxon pairs to Wikidata (to decide); nothing runs without human review
+- **OEWN maintainer**: opens an OEWN issue on "is made of" relations
+- **Next meeting**: Monday 2027-01-11, 10:00 Western European time (11:00 CET)
 
 ### References
 

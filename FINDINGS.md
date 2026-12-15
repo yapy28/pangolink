@@ -4,6 +4,16 @@ Findings with evidence links: `### Finding YYYY-MM-DD: title`.
 
 Started 2026-11-01. Open work: `TODO.md`; finished: `DONE.md`.
 
+### Finding 2026-12-15: Relations study reviewed with the OEWN maintainer
+
+- **Source**: meeting with the OEWN maintainer (transcript in local `notes/meetings/`), relations tab (`scripts/study_relations.py`).
+- **is an instance of**: WordNet uses instance only for individuals (proper nouns, single events such as the Holocaust); Wikidata uses P31 broadly, also between common nouns (genocide is P31 "type of crime" and P279 crime). The mapping is not one-to-one.
+- **is a kind of**: matches well for taxa and places.
+- **has as a part**: P527/P361 align with WordNet; the best candidate for new statements. Wikidata often expects a sub-property of P361 (P17 country, P131, located in protected area), and those sub-properties follow the target's class.
+- **has as a member (taxa)**: WordNet's taxonomy is outdated and links taxa with part-of; the maintainer advises not sending these to Wikidata (to decide). Back-porting Wikidata's taxonomy is hard (Wikidata has many more ranks).
+- **is made of**: odd in WordNet ("road makes pavement"; the interface shows the direction reversed, "screwdriver makes vodka"). Wikidata's match is made from material (P186).
+- **Decision**: no QuickStatements without human review of every batch.
+
 ### Finding 2026-11-28: Wikidata refuses parallel bulk requests (429)
 
 - **Issue**: `fetch_wikidata.py` fetched labels with 6 parallel `wbgetentities` calls; Wikidata answered `429 Too Many Requests` and the refresh died.
