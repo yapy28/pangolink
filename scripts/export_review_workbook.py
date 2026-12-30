@@ -118,7 +118,7 @@ def build(run_dir):
             data.append((m, [label, action, slink(r["synset_id"])] + ([ilink(r["ili"])] if ili else []) +
                          [r["members"], r["definition"], qid(r["qid"]), r["label"],
                           r["description"], r["wd_ids"].replace("|", ", "), r["other_items"].replace("|", ", ")],
-                         tdec[tab].get((r["synset_id"],))))
+                         tdec[tab].get((r["synset_id"], r["qid"]))))
         cols = [("Synset ID", 13, ""), *([("ILI", 10, "")] if ili else []), ("Words", 28, ""), ("Definition", 45, ""),
                 ("QID", 12, "The item WordNet links the synset to"), ("Label", 22, ""),
                 ("Description", 30, ""), ("Item already has", 16, ""), ("Already on", 18, "Other items carrying the ID")]

@@ -173,7 +173,7 @@ def load_goals(run_dir, fixes, tdec):
             item(r["qid"], r["label"], r["description"])
             row = {"st": r["status"], "sid": r["synset_id"], "q": r["qid"], "ili": r["ili"],
                    "wd": r["wd_ids"], "oth": r["other_items"], "rt": r["redirect_to"], "sup": r["superseded_by"]}
-            d = tdec[tab].get((r["synset_id"],))
+            d = tdec[tab].get((r["synset_id"], r["qid"]))
             if d:
                 row["dec"] = d
             rows.append(row)

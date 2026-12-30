@@ -30,8 +30,8 @@ TABS = ("Groups", "Review queue", "All groups")  # the last two: sheets exported
 GROUP_TABS = {"Synsets on several QIDs": ("P8814", "Synset ID"),  # the live PangoLink Review
               "ILIs on several QIDs": ("P5063", "ILI")}          # Workbook: property + value column
 REVIEW_TABS = {  # every other review tab -> (tab, workbook columns that make up the row key)
-    "WordNet synsets not on Wikidata": ("s1", ("Synset ID",)),
-    "WordNet ILIs not on Wikidata": ("i1", ("Synset ID",)),
+    "WordNet synsets not on Wikidata": ("s1", ("Synset ID", "QID")),
+    "WordNet ILIs not on Wikidata": ("i1", ("Synset ID", "QID")),
     "Wikidata synsets not in WordNet": ("s2", ("QID", "Synset ID")),
     "Wikidata ILIs not in WordNet": ("i2", ("QID", "ILI on the item")),
     "QIDs with several synsets": ("s4", ("QID",)),

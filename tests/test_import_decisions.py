@@ -24,7 +24,7 @@ WB_HEAD = {"Synsets on several QIDs": ["Marker", "Status", "What to do", "Synset
                                             "CILI: synset ID for that ILI", "Decision", "Target", "Note"]}
 KNOWN = {("P8814", "0000-n"): {"items": "Q1 - a  [KEEP]\nQ2 - b  [REMOVE]"},
          ("P5063", "i1"): {"items": "Q3 - c  [VALID]\nQ4 - d  [VALID]"}}
-KNOWN_TABS = {"i1": {("0000-n",), ("0001-n",)}, "s4": {("Q123",)}, "rel": {("Q1", "hypernym", "Q2")},
+KNOWN_TABS = {"i1": {("0000-n", "Q7"), ("0001-n", "Q8"), ("0001-n", "Q9")}, "s4": {("Q123",)}, "rel": {("Q1", "hypernym", "Q2")},
               "con": {("Q321",)}}
 ALLOWED_TABS = {"i1": {"add it", "don't add", "decide later"},
                 "s4": {"keep one", "keep all", "remove all", "move to another qid", "decide later"},
@@ -107,10 +107,16 @@ class ReadDecisionsTests(unittest.TestCase):
         p = self.write({"WordNet ILIs not on Wikidata": i1, "QIDs with several synsets": s4,
                         "Relations not on Wikidata": rel})
         self.assertEqual(imp.read_tabs(p, KNOWN_TABS, ALLOWED_TABS), {
-            "i1": {("0000-n",): ["add it", "", "go"]},
+            "i1": {("0000-n", "Q7"): ["add it", "", "go"]},
             "s4": {("Q123",): ["keep one", "Q555", ""]},
             "rel": {("Q1", "hypernym", "Q2"): ["add the statement", "", ""]},  # relation name maps to its code
         })
+
+    def test_one_synset_on_two_items_takes_a_decision_per_item(self):
+        i1 = [["", "", "", "0001-n", "i8", "", "", "Q8", "", "", "", "", "decide later", "", ""],
+              ["", "", "", "0001-n", "i8", "", "", "Q9", "", "", "", "", "add it", "", ""]]
+        self.assertEqual(imp.read_tabs(self.write({"WordNet ILIs not on Wikidata": i1}), KNOWN_TABS, ALLOWED_TABS),
+                         {"i1": {("0001-n", "Q8"): ["decide later", "", ""], ("0001-n", "Q9"): ["add it", "", ""]}})
 
     def test_review_tabs_absent_when_sheet_has_none(self):
         p = self.write({"Groups": [["P8814", "0000-n", "keep one", "Q2", ""]]})

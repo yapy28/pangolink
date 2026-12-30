@@ -63,16 +63,16 @@ def main(run_dir):
     run_dir = Path(run_dir)
     decided = td.load(run_dir)
     goals = run_dir / "goals"
-    s1_rows = {r["synset_id"]: r for r in rows(goals / "s1_missing_on_wikidata.csv")} if (goals / "s1_missing_on_wikidata.csv").exists() else {}
-    i1_rows = {r["synset_id"]: r for r in rows(goals / "i1_missing_on_wikidata.csv")} if (goals / "i1_missing_on_wikidata.csv").exists() else {}
+    s1_rows = {(r["synset_id"], r["qid"]): r for r in rows(goals / "s1_missing_on_wikidata.csv")} if (goals / "s1_missing_on_wikidata.csv").exists() else {}
+    i1_rows = {(r["synset_id"], r["qid"]): r for r in rows(goals / "i1_missing_on_wikidata.csv")} if (goals / "i1_missing_on_wikidata.csv").exists() else {}
 
     removals, additions = [], []
-    for (synset_id,), (action, _target, _note) in decided["s1"].items():
-        if action.strip().lower() in ADD_ACTIONS and synset_id in s1_rows:
-            additions.append((s1_rows[synset_id]["qid"], "P8814", synset_id))
-    for (synset_id,), (action, _target, _note) in decided["i1"].items():
-        if action.strip().lower() in ADD_ACTIONS and synset_id in i1_rows:
-            additions.append((i1_rows[synset_id]["qid"], "P5063", i1_rows[synset_id]["ili"]))
+    for (synset_id, qid), (action, _target, _note) in decided["s1"].items():
+        if action.strip().lower() in ADD_ACTIONS and (synset_id, qid) in s1_rows:
+            additions.append((qid, "P8814", synset_id))
+    for (synset_id, qid), (action, _target, _note) in decided["i1"].items():
+        if action.strip().lower() in ADD_ACTIONS and (synset_id, qid) in i1_rows:
+            additions.append((qid, "P5063", i1_rows[(synset_id, qid)]["ili"]))
     for (qid, synset_id), (action, _target, _note) in decided["s2"].items():
         if action.strip().lower() in REMOVE_ACTIONS:
             removals.append((qid, "P8814", synset_id))

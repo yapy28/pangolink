@@ -44,8 +44,8 @@ class ExportTabQuickStatementsTests(unittest.TestCase):
         return [l for l in text.splitlines() if l.strip() and not l.startswith("#")]
 
     def test_add_it_quotes_the_value_and_cites_oewn(self):
-        self.decide("s1", [["11854046-n", "add it", "Q1024025", ""]])
-        self.decide("i1", [["11854046-n", "add it", "i99470", ""]])
+        self.decide("s1", [["11854046-n", "Q1024025", "add it", "Q1024025", ""]])
+        self.decide("i1", [["11854046-n", "Q1024025", "add it", "i99470", ""]])
         etq.main(self.run)
         self.assertEqual(self.lines(), [
             'Q1024025|P5063|"i99470"|S248|Q142136596',
@@ -55,7 +55,7 @@ class ExportTabQuickStatementsTests(unittest.TestCase):
     def test_removals_come_before_additions_so_a_swap_runs_in_one_batch(self):
         self.decide("s2", [["Q1024025", "11854218-n", "wrong on wikidata: remove", "", ""]])
         self.decide("i2", [["Q1024025", "i99471", "wrong on wikidata: remove", "", ""]])
-        self.decide("s1", [["11854046-n", "add it", "Q1024025", ""]])
+        self.decide("s1", [["11854046-n", "Q1024025", "add it", "Q1024025", ""]])
         etq.main(self.run)
         self.assertEqual(self.lines(), [
             '-Q1024025|P5063|"i99471"',
@@ -67,7 +67,7 @@ class ExportTabQuickStatementsTests(unittest.TestCase):
         self.decide("s2", [["Q102295679", "02711395-v", "propose to wordnet", "", ""]])
         self.decide("i2", [["Q104776902", "i30840", "decide later", "", ""],
                            ["Q104787277", "i32094", "propose to wordnet", "", ""]])
-        self.decide("s1", [["11854046-n", "decide later", "", ""]])
+        self.decide("s1", [["11854046-n", "Q1024025", "decide later", "", ""]])
         etq.main(self.run)
         self.assertEqual(self.lines(), [])
 
@@ -79,8 +79,19 @@ class ExportTabQuickStatementsTests(unittest.TestCase):
         etq.main(self.run)
         self.assertEqual(self.lines(), ['-Q1024025|P8814|"11854218-n"'])
 
+    def test_each_item_of_a_synset_gets_its_own_decision(self):
+        # 11762044-n links to two items; only the one decided "add it" gets the statement
+        write_csv(self.run / "goals" / "s1_missing_on_wikidata.csv", GOAL_HEAD, [
+            ["add", "11762044-n", "i99035", "", "", "Q1109693", "Morella cerifera", "", "ok", "", "", "", ""],
+            ["add", "11762044-n", "i99035", "", "", "Q15377365", "Myrica cerifera", "", "ok", "", "", "", ""],
+        ])
+        self.decide("s1", [["11762044-n", "Q1109693", "decide later", "", ""],
+                           ["11762044-n", "Q15377365", "add it", "", ""]])
+        etq.main(self.run)
+        self.assertEqual(self.lines(), ['Q15377365|P8814|"11762044-n"|S248|Q142136596'])
+
     def test_dont_add_changes_nothing(self):
-        self.decide("s1", [["11854046-n", "don't add", "", ""]])
+        self.decide("s1", [["11854046-n", "Q1024025", "don't add", "", ""]])
         etq.main(self.run)
         self.assertEqual(self.lines(), [])
 
